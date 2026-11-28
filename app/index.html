@@ -337,7 +337,7 @@ const minsOf=d=>d.getHours()*60+d.getMinutes();
 function rel(days){if(days<1)return'heute';if(days<2)return'gestern';if(days<7)return'vor '+Math.floor(days)+' Tagen';if(days<10.5)return'vor einer Woche';if(days<60)return'vor '+Math.round(days/7)+' Wochen';const mo=Math.round(days/30);return mo<=1?'vor einem Monat':'vor '+mo+' Monaten'}
 function every(d){if(!d)return'';if(d<1.5)return'jeden Tag';if(d<10)return'alle '+Math.round(d)+' Tage';const w=Math.round(d/7);return w<=1?'jede Woche':'alle '+w+' Wochen'}
 
-const CATS=[['obst','Obst & Gemüse'],['brot','Brot & Backwaren'],['kuehl','Milch, Käse & Kühlregal'],['fleisch','Fleisch, Wurst & Fisch'],['vorrat','Nudeln, Reis & Vorrat'],['frueh','Frühstück, Kaffee & Süßes'],['getr','Getränke'],['tk','Tiefkühl'],['drog','Drogerie & Haushalt'],['aktion','Aktionsware'],['sonst','Sonstiges']];
+const CATS=[['obst','Obst & Gemüse'],['fleisch','Fleisch, Wurst & Fisch'],['brot','Brot & Backwaren'],['kuehl','Milch, Käse & Kühlregal'],['vorrat','Nudeln, Reis & Vorrat'],['frueh','Frühstück, Kaffee & Süßes'],['getr','Getränke'],['drog','Drogerie & Haushalt'],['aktion','Aktionsware'],['tk','Tiefkühl'],['sonst','Sonstiges']];
 const CATN=Object.fromEntries(CATS);
 const DICT={
 obst:'apfel aepfel banane bananen birne orange orangen mandarine clementine zitrone limette traube trauben beere erdbeer erdbeeren himbeer heidelbeer blaubeer kiwi mango ananas avocado melone wassermelone tomate tomaten gurke paprika zwiebel zwiebeln knoblauch kartoffel kartoffeln moehre moehren karotte karotten salat eisberg spinat brokkoli blumenkohl zucchini aubergine pilze champignons lauch porree kohl ingwer kraeuter petersilie basilikum schnittlauch radieschen sellerie rucola feldsalat spargel kuerbis suesskartoffel obst gemuese',
