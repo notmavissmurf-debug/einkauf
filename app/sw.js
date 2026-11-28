@@ -1,5 +1,5 @@
 /* Offline-Unterstützung: App-Dateien aus dem Cache, Daten (JSON) immer frisch aus dem Netz, sonst aus dem Cache. */
-const V = 'einkauf-v8';
+const V = 'einkauf-v9';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -20,6 +20,18 @@ self.addEventListener('fetch', e => {
       if (r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put(key, cp)); }
       return r;
     }).catch(() => caches.match(key).then(hit => hit || new Response('{}', { status: 503, headers: { 'content-type': 'application/json' } }))));
+    return;
+  }
+  if (u.origin === location.origin && (req.mode === 'navigate' || u.pathname.endsWith('/') || u.pathname.endsWith('/index.html'))) {
+    /* Die App selbst: erst frisch aus dem Netz (so erscheint eine neue Version sofort), bei schwachem Netz nach 2,5 s aus dem Cache. */
+    e.respondWith(new Promise(res => {
+      const t = setTimeout(() => caches.match('./index.html', { ignoreSearch: true }).then(h => { if (h) res(h); }), 2500);
+      fetch(u.href, { cache: 'no-cache' }).then(r => {
+        clearTimeout(t);
+        if (r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put('./index.html', cp)); }
+        res(r);
+      }).catch(() => { clearTimeout(t); caches.match('./index.html', { ignoreSearch: true }).then(h => res(h || Response.error())); });
+    }));
     return;
   }
   if (u.origin === location.origin) {
