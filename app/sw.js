@@ -1,5 +1,5 @@
 /* Offline-Unterstützung: App-Dateien aus dem Cache, Daten (JSON) immer frisch aus dem Netz, sonst aus dem Cache. */
-const V = 'einkauf-v16';
+const V = 'einkauf-v17';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
