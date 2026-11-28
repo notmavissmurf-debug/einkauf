@@ -331,6 +331,7 @@ fieldset.fs legend{font-family:var(--cond);font-size:18px;font-weight:700;text-t
 .mv button svg{width:18px;height:18px}
 .mv button[disabled]{opacity:.3}
 .row-btns{display:flex;gap:8px;flex-wrap:wrap}
+.restore-ok{margin-top:12px;background:var(--card2);border-radius:20px;padding:14px 16px}.restore-ok p{margin:0 0 12px;line-height:1.4}
 .row-btns .btn{background:var(--bg)}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--dark);border-radius:999px;padding:8px 10px 8px 18px;display:flex;gap:10px;align-items:center;font-weight:700;max-width:calc(100vw - 24px);box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast button{border:0;background:var(--dark);color:var(--ink);border-radius:999px;font-weight:700;min-height:36px;padding:0 14px}
@@ -516,7 +517,7 @@ function norm(n,d){
 const LS='einkauf.v1.';
 /* Geldbetrag prüfen (vor dem Laden der Daten definiert, norm() braucht ihn) */
 function money(v){return typeof v==='number'&&isFinite(v)&&v>=0&&v<10000?Math.round(v*100)/100:undefined}
-const APPV='v16';
+const APPV='v17';
 function lsSet(n){try{localStorage.setItem(LS+n,JSON.stringify(S[n]))}catch(e){toast('Speichern auf dem Gerät hat nicht geklappt.')}}
 for(const n of Object.keys(S)){try{const v=localStorage.getItem(LS+n);if(v)S[n]=norm(n,JSON.parse(v))}catch(e){}}
 const MINE=['list','items','trips','settings'];
@@ -956,6 +957,17 @@ function spendCard(){
  <dl class="kv sp-kv"><dt>Einkäufe</dt><dd>${n}</dd>${n?`<dt>Pro Einkauf</dt><dd>${eur(p.sum/n)}</dd>`:''}</dl>
  <p class="hint" style="margin-top:10px">${real===n&&n?'Beträge laut Kassenbon.':'Geschätzt aus den Aldi-Preisen deiner Artikel. Trägst du beim Abschließen den Betrag vom Kassenbon ein, zählt der.'}</p></div>`}
 
+/* Sicherung einfügen: liest die Zwischenablage selbst, sonst Textfeld; eine klare Bestätigung */
+let restorePending=null;
+function parseBackup(s){s=String(s||'');const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<=a)return null;const raw=s.slice(a,b+1);
+ for(const x of [raw,raw.replace(/[\u201C\u201D\u201E\u201F\u2033]/g,'"')]){try{const d=JSON.parse(x);if(d&&d.app==='einkauf')return d}catch(e){}}return null}
+function restoreSummary(d){const n=Array.isArray(d.list&&d.list.items)?d.list.items.length:0,m=d.items&&d.items.items&&typeof d.items.items==='object'?Object.keys(d.items.items).length:0,t=Array.isArray(d.trips&&d.trips.trips)?d.trips.trips.length:0;
+ return`${n} auf der Liste, ${m} gemerkte Artikel, ${t} ${t===1?'Einkauf':'Einkäufe'}`}
+function restoreUI(d){restorePending=d;const box=$('#restoreBox');if(!box)return;
+ box.innerHTML=d?`<div class="restore-ok"><p><strong>Kopie gefunden.</strong> ${esc(restoreSummary(d))}. Sie ersetzt, was gerade auf diesem Gerät gespeichert ist.</p><div class="row-btns"><button type="button" class="btn sm primary" data-act="restoreDo">Kopie übernehmen</button><button type="button" class="btn sm" data-act="restoreManual">Andere Kopie einfügen</button></div></div>`
+ :`<label class="fld"><span>Kopie hier einfügen</span><textarea id="restoreTa" placeholder="Lange ins Feld tippen, dann Einfügen"></textarea></label><p class="hint" id="restoreMsg" role="status"></p>`;
+ const ta=$('#restoreTa');if(ta)ta.addEventListener('input',()=>{const x=parseBackup(ta.value);if(x)restoreUI(x);else $('#restoreMsg').textContent=ta.value.trim()?'Das ist keine vollständige Kopie. Tipp in der alten App auf „Daten kopieren“ und füg den ganzen Text ein.':''})}
+
 /* history view */
 function rVerlauf(){
  const c=cfg();const {sl,g}=busyGrid(c);const rated=S.trips.trips.filter(t=>t.busy).length;
@@ -1170,11 +1182,10 @@ document.addEventListener('click',e=>{
  else if(a==='backup'){const data=JSON.stringify({app:'einkauf',v:1,list:S.list,items:S.items,trips:S.trips,settings:S.settings});
   const show=()=>{$('#restoreBox').innerHTML=`<label class="fld"><span>Kopie deiner Daten (markieren und kopieren)</span><textarea readonly></textarea></label>`;const ta=$('#restoreBox textarea');ta.value=data;ta.focus();ta.select()};
   try{navigator.clipboard.writeText(data).then(()=>toast('Daten in die Zwischenablage kopiert.'),show)}catch(err){show()}}
- else if(a==='restoreOpen'){$('#restoreBox').innerHTML=`<label class="fld"><span>Kopie hier einfügen</span><textarea id="restoreTa" placeholder="{&quot;app&quot;:&quot;einkauf&quot;, ...}"></textarea></label><button type="button" class="btn sm danger" data-act="restoreDo">Ersetzen durch diese Kopie</button>`}
- else if(a==='restoreDo'){let d;try{d=JSON.parse($('#restoreTa').value)}catch(err){toast('Das ist keine gültige Kopie.');return}
-  if(!d||d.app!=='einkauf'){toast('Das ist keine Kopie aus dieser App.');return}
-  if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Sicher? Aktuelle Daten werden ersetzt. Nochmal tippen';return}
-  for(const n of MINE){S[n]=norm(n,d[n]);save(n)}closeSheet();render();toast('Daten wiederhergestellt.')}
+ else if(a==='restoreOpen'){restoreUI(null);try{const r=navigator.clipboard&&navigator.clipboard.readText&&navigator.clipboard.readText();if(r&&r.then)r.then(s=>{const d=parseBackup(s);if(d&&$('#restoreBox'))restoreUI(d)},()=>{})}catch(err){}}
+ else if(a==='restoreManual'){restoreUI(null);const ta=$('#restoreTa');if(ta)ta.focus()}
+ else if(a==='restoreDo'){const d=restorePending||parseBackup(($('#restoreTa')||{}).value);if(!d){toast('Erst eine Kopie einfügen.');return}
+  for(const n of MINE)if(d[n]!==undefined){S[n]=norm(n,d[n]);save(n)}restorePending=null;closeSheet();render();toast('Übernommen: '+restoreSummary(d)+'.')}
 });
 setInterval(()=>{renderHeader();if(view==='los'&&$('#sheetWrap').hidden)rLos()},30000);
 setInterval(()=>{if(LIVE_FRAME&&!document.hidden&&view==='los'&&cfg().mode==='tram'&&now()-liveAt>120e3)loadLive()},15000);
