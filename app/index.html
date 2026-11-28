@@ -395,6 +395,7 @@ function norm(n,d){
 
 /* ---------- storage (nur auf diesem Gerät) ---------- */
 const LS='einkauf.v1.';
+const APPV='v8';
 function lsSet(n){try{localStorage.setItem(LS+n,JSON.stringify(S[n]))}catch(e){toast('Speichern auf dem Gerät hat nicht geklappt.')}}
 for(const n of Object.keys(S)){try{const v=localStorage.getItem(LS+n);if(v)S[n]=norm(n,JSON.parse(v))}catch(e){}}
 const MINE=['list','items','trips','settings'];
@@ -588,6 +589,24 @@ function rowHtml(i){
  const im=p&&p.p?imgSrc(p.p,160):'';
  const th=p&&p.p?`<button type="button" class="pt" data-act="prod" data-key="${esc(i.key)}" aria-label="Produkt ansehen: ${esc(prodName(p.p))}">${im?`<img src="${esc(im)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:PH}</button>`:'';
  return`<div class="row${i.done?' is-done':''}"><button type="button" class="chk" data-act="toggle" data-id="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${esc(i.name)} ${i.done?'wieder offen':'abhaken'}">${i.done?ICO.chkOn:ICO.chkOff}</button>${th}<button type="button" class="rb" data-act="edit" data-id="${esc(i.id)}"><span class="nm">${i.qty>1?`<b>${i.qty}×</b> `:''}${esc(i.name)}</span>${meta.length?`<span class="meta">${meta.join('')}</span>`:''}</button>${p?`<span class="pr${p.offer?' acc':''}">${p.offer?'':'ca. '}${eur(p.price*i.qty)}</span>`:''}</div>`}
+const COMMON=['Milch','Butter','Eier','Brot','Toastbrot','Brötchen','Käse','Joghurt','Quark','Sahne','Schinken','Salami','Hähnchen','Hackfleisch','Nudeln','Reis','Kartoffeln','Zwiebeln','Knoblauch','Tomaten','Gurke','Paprika','Karotten','Salat','Äpfel','Bananen','Orangen','Zitronen','Trauben','Kaffee','Tee','Zucker','Mehl','Salz','Öl','Essig','Ketchup','Senf','Mayonnaise','Marmelade','Honig','Müsli','Cornflakes','Haferflocken','Schokolade','Kekse','Chips','Cola','Mineralwasser','Saft','Bier','Wein','Toilettenpapier','Küchenrolle','Taschentücher','Spülmittel','Waschmittel','Zahnpasta','Shampoo','Duschgel','Müllbeutel','Pizza','Pommes','Fisch','Lachs','Thunfisch','Tofu','Pesto','Tomatensauce','Dosentomaten','Mozzarella','Frischkäse','Gouda','Wurst','Würstchen','Gummibärchen','Nutella'];
+const vocCache={s:null,v:null};
+function vocab(){
+ if(vocCache.s===S.sortiment&&vocCache.v)return vocCache.v;
+ const m=new Map();
+ const put=(name,w)=>{name=String(name||'').trim();const k=keyOf(name);if(k.length<2)return;const e=m.get(k);if(e)e.w+=w;else m.set(k,{name,key:k,w})};
+ for(const w of COMMON)put(w,3);
+ if(S.sortiment)for(const p of S.sortiment.products){
+  if(p.generic)put(p.generic,2);
+  const b=String(p.brand||'').trim();if(b.length>=3&&!/^(bio|eigenmarke)$/i.test(b))put(b.toLowerCase().replace(/(^|\s|-)\S/g,c=>c.toUpperCase()),0.2);
+  const stem=String(p.name||'').split(/[\d,(]|\s+(?:g|kg|ml|l)\b/)[0].trim().split(/\s+/).slice(0,3).join(' ');
+  if(stem.length>=3)put(stem,0.5)}
+ const v=[...m.values()];vocCache.s=S.sortiment;vocCache.v=v;return v}
+function vocabMatches(q,have,max){
+ if(max<=0)return[];
+ const last=q.split(' ').pop();const multi=q.includes(' ');
+ return vocab().filter(e=>!have.has(e.key)&&e.key!==q&&e.key.split(' ').some(w=>w.startsWith(last))&&(!multi||e.key.startsWith(q)))
+  .sort((a,b)=>(b.key.startsWith(q)-a.key.startsWith(q))||(b.w-a.w)||(a.key.length-b.key.length)).slice(0,max)}
 function renderSuggest(){
  const inp=$('#addInput');const q=keyOf(parseEntry(inp.value).name);const focused=document.activeElement===inp;
  const onl=new Set(S.list.items.filter(i=>!i.done).map(i=>i.key));
@@ -597,7 +616,9 @@ function renderSuggest(){
  else if(focused||!S.list.items.length)arr=arr.filter(([,v])=>v.buys.length).sort((a,b)=>b[1].buys.length-a[1].buys.length);
  else arr=[];
  arr=arr.slice(0,q?6:8);
- $('#suggest').innerHTML=arr.length?(q?'':'<span class="lbl">Oft gekauft</span>')+arr.map(([k,v])=>`<button type="button" class="chip" data-act="addKey" data-key="${esc(k)}">+ ${esc(v.name)}</button>`).join(''):''}
+ const have=new Set([...arr.map(([k])=>k),...onl]);
+ const more=q?vocabMatches(q,have,8-arr.length):[];
+ $('#suggest').innerHTML=arr.length||more.length?(q?'':'<span class="lbl">Oft gekauft</span>')+arr.map(([k,v])=>`<button type="button" class="chip" data-act="addKey" data-key="${esc(k)}">+ ${esc(v.name)}</button>`).join('')+more.map(v=>`<button type="button" class="chip" data-act="addName" data-name="${esc(v.name)}">+ ${esc(v.name)}</button>`).join(''):''}
 function rListe(){
  const c=cfg();
  const open=S.list.items.filter(i=>!i.done),done=S.list.items.filter(i=>i.done);
@@ -811,9 +832,9 @@ function altRow(x,key,cur,curP){
  return x.src==='sortiment'&&p.id!==cur?`<button type="button" class="alt" data-act="pinProd" data-key="${esc(key)}" data-pid="${esc(p.id)}">${body}<span class="tag">Wählen</span></button>`:`<div class="alt">${body}</div>`}
 function openProduct(key){
  const it=S.items.items[key];const pf=priceFor({key});if(!pf||!pf.p)return;
- const p=pf.p,nm=it?it.name:key,big=imgSrc(p,600);
- const why=pf.pick==='pin'?'Das Produkt, das du für „'+nm+'“ festgelegt hast.':pf.pick==='cheap'?(pf.ch&&pf.ch.src==='offer'?'Das günstigste Angebot zu „'+nm+'“.':'Das günstigste Produkt zu „'+nm+'“'+(pf.ch&&ranked(key).length>1?' (von '+ranked(key).length+' Treffern).':'.')):'Passendes Angebot, das noch nicht gilt.';
- const cur=it&&it.pid||'';const alts=similar(key).slice(0,60);
+ const p=pf.p,nm=it?it.name:key,big=imgSrc(p,600),sim=similar(key);
+ const why=pf.pick==='pin'?'Das Produkt, das du für „'+nm+'“ festgelegt hast.':pf.pick==='cheap'?(pf.ch&&pf.ch.src==='offer'?'Das günstigste Angebot zu „'+nm+'“.':'Das günstigste Produkt zu „'+nm+'“'+(pf.ch&&sim.length>1?' (von '+sim.length+' Treffern).':'.')):'Passendes Angebot, das noch nicht gilt.';
+ const cur=it&&it.pid||'';const alts=sim.slice(0,60);
  openSheet(`<h2>${esc(nm)}</h2>
  ${big?`<img class="pbig" src="${esc(big)}" alt="${esc(prodName(p))}" referrerpolicy="no-referrer">`:`<div class="pbig none">${PH}</div>`}
  <p class="pname"><strong>${esc(prodName(p))}</strong></p>
@@ -892,6 +913,9 @@ function openSettings(){
  <p class="hint">Deine Liste liegt nur auf diesem iPhone. Zieh ab und zu eine Kopie, zum Beispiel in die Notizen. Mit „Daten einfügen“ übernimmst du auch eine Kopie aus der Claude-Version.</p>
  <div class="row-btns" style="margin-top:8px"><button type="button" class="btn sm" data-act="backup">Daten kopieren</button><button type="button" class="btn sm" data-act="restoreOpen">Daten einfügen</button></div>
  <div id="restoreBox"></div>
+ <h3 class="sh">App</h3>
+ <p class="hint">Version ${APPV}. Wenn etwas Neues da sein sollte, aber nicht erscheint, lade die App neu. Deine Liste bleibt dabei erhalten.</p>
+ <div class="row-btns" style="margin-top:8px"><button type="button" class="btn sm" data-act="reloadApp">App neu laden</button></div>
  <div class="sheet-actions"><button type="button" class="btn" data-act="close">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div>`,{type:'settings',aisle});
  drawAisle()}
 function drawAisle(){const a=ctx.aisle;$('#aisleList').innerHTML=a.map((id,k)=>`<li><span>${esc(CATN[id])}</span><span class="mv"><button type="button" data-act="aisleMv" data-k="${k}" data-d="-1" aria-label="${esc(CATN[id])} nach oben"${k?'':' disabled'}>${ICO.up}</button><button type="button" data-act="aisleMv" data-k="${k}" data-d="1" aria-label="${esc(CATN[id])} nach unten"${k<a.length-1?'':' disabled'}>${ICO.down}</button></span></li>`).join('')}
@@ -939,6 +963,8 @@ document.addEventListener('click',e=>{
  if(a==='toggle'){const i=find(t.dataset.id);if(!i)return;i.done=!i.done;save('list');render()}
  else if(a==='edit')openEdit(t.dataset.id);
  else if(a==='editKey')openEdit(null,t.dataset.key);
+ else if(a==='addName'){const inp=$('#addInput');const e=parseEntry(inp.value);if(addItem(t.dataset.name,e.name?e.qty:1,'',true))inp.value='';renderSuggest()}
+ else if(a==='reloadApp'){(async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()})()}
  else if(a==='addKey'){const it=S.items.items[t.dataset.key];if(it)addItem(it.name,1,'',view==='liste'&&!t.dataset.close);if(t.dataset.close)closeSheet();renderSuggest()}
  else if(a==='remove'){const idx=S.list.items.findIndex(i=>i.id===t.dataset.id);if(idx<0)return;const [r]=S.list.items.splice(idx,1);save('list');closeSheet();render();toast(r.name+' entfernt.',()=>{S.list.items.splice(Math.min(idx,S.list.items.length),0,r);save('list');render()})}
  else if(a==='qty'){if(!ctx)return;ctx.qty=Math.max(1,Math.min(99,ctx.qty+ +t.dataset.d));$('#qtyOut').textContent=ctx.qty}
