@@ -456,7 +456,7 @@ function norm(n,d){
 
 /* ---------- storage (nur auf diesem Gerät) ---------- */
 const LS='einkauf.v1.';
-const APPV='v11';
+const APPV='v12';
 function lsSet(n){try{localStorage.setItem(LS+n,JSON.stringify(S[n]))}catch(e){toast('Speichern auf dem Gerät hat nicht geklappt.')}}
 for(const n of Object.keys(S)){try{const v=localStorage.getItem(LS+n);if(v)S[n]=norm(n,JSON.parse(v))}catch(e){}}
 const MINE=['list','items','trips','settings'];
@@ -494,7 +494,9 @@ function dueList(){
  return out.sort((a,b)=>b.r-a.r)}
 const stem=w=>w.length>4?w.replace(/(en|n|e|s)$/,''):w;
 const owCache=new WeakMap();
-function offerWords(o){let w=owCache.get(o);if(!w){w=new Set([...keyOf((o.name||'')+' '+(o.generic||'')).split(' '),...(Array.isArray(o.tags)?o.tags:[]).flatMap(t=>[keyOf(t),...keyOf(t).split(' ')])].filter(Boolean).map(stem));owCache.set(o,w)}return w}
+/* Nur der Hauptname zählt: hinter dem Komma steht die Sorte („Heringsfilet, Eier-Senfcreme“ ist kein Ei) */
+const mainName=o=>String(o.name||'').split(/,\s/)[0];
+function offerWords(o){let w=owCache.get(o);if(!w){w=new Set([...keyOf(mainName(o)+' '+(o.generic||'')).split(' '),...(Array.isArray(o.tags)?o.tags:[]).flatMap(t=>[keyOf(t),...keyOf(t).split(' ')])].filter(Boolean).map(stem));owCache.set(o,w)}return w}
 const SYN=[['toilettenpapier','klopapier','wc papier','klorolle','klorollen'],['hackfleisch','hack','gehacktes'],['haehnchen','huhn','chicken','haehnchenbrust','haehnchenschenkel','chicken nuggets'],['pommes','pommes frites','fritten'],['nudeln','pasta','spaghetti','penne','fusilli','tagliatelle'],['kartoffeln','kartoffel'],['eier','ei'],['kaese','kaesescheiben','scheibenkaese','reibekaese'],['joghurt','jogurt'],['toast','toastbrot'],['kuechenrolle','kuechentuecher','kuechenpapier'],['waschmittel','vollwaschmittel','colorwaschmittel','fluessigwaschmittel'],['speck','speckwuerfel','bacon'],['saft','fruchtsaft'],['eis','speiseeis','eiscreme'],['brot','brote'],['zahnpasta','zahncreme'],['nutella','nussnougatcreme','nuss nougat creme','nougatcreme','haselnusscreme','nusscreme','schokocreme'],['marmelade','konfituere','fruchtaufstrich'],['kekse','keks','plaetzchen'],['muesli','cerealien','cornflakes'],['chips','kartoffelchips'],['gummibaerchen','fruchtgummi','haribo','gummibaeren'],['schokolade','tafelschokolade']];
 const SYNMAP=new Map();for(const g of SYN)for(const w of g)SYNMAP.set(w,g);
 function matchLevel(key,o){
@@ -502,7 +504,7 @@ function matchLevel(key,o){
  const iw=key.split(' ').filter(w=>w.length>=2&&!STOP.has(w));if(!iw.length)return 0;
  const head=iw[iw.length-1];
  const cands=new Set([key,head,...(SYNMAP.get(key)||[]),...(SYNMAP.get(head)||[])]);
- const ow=offerWords(o);const words=keyOf((o.name||'')+' '+(o.generic||'')).split(' ');
+ const ow=offerWords(o);const words=keyOf(mainName(o)+' '+(o.generic||'')).split(' ');
  let best=0;
  for(const c of cands){
   if(tags.includes(c)||keyOf(o.generic)===c){best=Math.max(best,(c===key||c===head)?3:2);continue}
