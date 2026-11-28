@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d4b4f">
+<title>Einkauf</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Einkauf">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: calm, practical pocket tool, quick to use one-handed in the store.
+IDEA: the handwritten Einkaufszettel turned into a checklist that walks the store in aisle order.
+PICTURE: the list itself, big and tappable, right under a compact petrol band.
+COLOUR and TYPE: petrol band, white paper, tomato accent for due items and offers; Figtree.
+LAYOUT: one column, tab bar at the bottom, sheets slide up for editing.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f4ef,#0e1413);--card:light-dark(#fff,#172120);--ink:light-dark(#13201e,#e6eeec);--mut:light-dark(#566461,#9db0ab);
+--line:light-dark(#e1e5de,#283432);--brand:light-dark(#0d4b4f,#7cd0c7);--onbrand:light-dark(#fff,#0b1716);--band:light-dark(#0d4b4f,#0b2a2b);
+--acc:light-dark(#d23f26,#ff7d5e);--accs:light-dark(#fdebe5,#3a221c);--ok:light-dark(#1d7f55,#62d29d);--oks:light-dark(#e1f2e9,#163327);--chip:light-dark(#edf0ea,#1f2b29)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent);outline-offset:2px}
+a{color:var(--brand)}
+h2{font-size:22px;line-height:1.15;margin:4px 0 10px}
+[hidden]{display:none!important}
+.top{background:var(--band);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left))}
+.top-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px;justify-content:space-between}
+.top h1{margin:0;font-size:32px;line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.store{margin:4px 0 0;font-size:14px;color:#cfe6e3;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#62d29d}.pill.closed i{background:#ff8a6b}
+.icon-btn{flex:none;width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.13);color:#fff;display:grid;place-items:center}
+.icon-btn svg{width:22px;height:22px}
+main{max-width:720px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left)) 24px max(16px,env(safe-area-inset-right))}
+.note{background:var(--chip);border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:5px max(4px,env(safe-area-inset-left)) calc(5px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-right))}
+.tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:4px 2px;text-decoration:none;color:var(--mut);font-size:13px;font-weight:700;border-radius:14px}
+.tabs a[aria-current=page]{color:var(--brand);background:var(--chip)}
+.tabs svg{width:24px;height:24px}
+.bdg{position:absolute;top:3px;left:calc(50% + 7px);min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--acc);color:#fff;font-size:12px;line-height:19px;text-align:center;font-weight:800}
+.bdg:empty{display:none}
+.add{display:flex;gap:8px}
+.add input{flex:1;height:54px;border-radius:16px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:17px}
+.add input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 20%,transparent)}
+.btn-add{flex:none;width:54px;height:54px;border-radius:16px;border:0;background:var(--brand);color:var(--onbrand);display:grid;place-items:center}
+.btn-add svg{width:26px;height:26px}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.suggest:empty{display:none}
+.lbl{font-size:13px;font-weight:700;color:var(--mut);width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.chip.acc{border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+.due-strip{margin-top:14px;background:var(--accs);border-radius:16px;padding:12px 14px}
+.ds-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.ds-h a{font-weight:700;white-space:nowrap;padding:8px 0}
+.cat{display:flex;justify-content:space-between;align-items:baseline;margin:20px 6px 7px;font-size:14px;font-weight:700;color:var(--mut)}
+.cat span{font-variant-numeric:tabular-nums}
+.rows{background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.row{display:flex;align-items:center;min-height:58px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.chk{flex:none;width:54px;align-self:stretch;min-height:58px;border:0;background:none;display:grid;place-items:center;color:var(--mut)}
+.chk svg{width:27px;height:27px}
+.rb{flex:1;text-align:left;border:0;background:none;padding:10px 4px;min-height:58px;display:flex;flex-direction:column;justify-content:center}
+.nm{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mut);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.tag{display:inline-block;padding:1px 7px;border-radius:6px;font-size:13px;font-weight:700;background:var(--chip);white-space:nowrap}
+.tag.acc{background:var(--accs);color:var(--acc)}
+.pr{flex:none;padding:0 14px 0 6px;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.pr.acc{color:var(--acc)}
+.is-done .nm{text-decoration:line-through;color:var(--mut);font-weight:500}
+.is-done .chk{color:var(--ok)}
+.foot{margin-top:18px;display:grid;gap:10px}
+.est{margin:0;font-size:15px}.est span{color:var(--mut);font-size:14px}
+.hint{margin:0;font-size:14px;color:var(--mut)}
+.allset{margin:16px 6px;color:var(--ok);font-weight:700}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:22px 18px;color:var(--mut);margin-top:14px}
+.empty strong{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--onbrand)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{background:none;border-color:transparent;color:var(--brand);padding:0 10px}
+.btn.danger{color:var(--acc)}
+.btn.sm{min-height:44px;padding:0 14px;font-size:15px}
+.btn[disabled]{opacity:.45;cursor:default}
+.wide{width:100%}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.due{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-top:10px}
+.due.lvl-due{border-color:color-mix(in srgb,var(--acc) 40%,var(--line))}
+.due h3{margin:0;font-size:19px}
+.due p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.due .q{color:var(--ink);font-weight:600}
+.due-act{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.search{width:100%;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;margin:4px 0 10px}
+.crow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 14px;min-height:56px}
+.crow:first-child{border-top:0}
+.crow .ct{flex:1}
+.crow .nm{font-size:16px;display:block}
+.crow small{display:block;color:var(--mut);font-size:13px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:26px 2px 6px}
+.sec-h h2{margin:0}
+.sec-h p{margin:0;color:var(--mut);font-size:14px}
+.offhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:baseline}
+.offhead p{margin:0;color:var(--mut);font-size:14px}
+.filters{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;margin:0 -2px;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.filters .chip{flex:none}
+.offer{display:flex;gap:12px;padding:14px;border-top:1px solid var(--line)}
+.offer:first-child{border-top:0}
+.offer.match{background:var(--accs)}
+.o-main{flex:1}
+.o-brand{font-size:13px;color:var(--mut);font-weight:700}
+.o-name{font-weight:700;font-size:16px;overflow-wrap:anywhere}
+.o-name a{color:inherit;text-decoration:none}
+.o-meta{font-size:13px;color:var(--mut);margin-top:2px}
+.o-meta .tag{margin-right:4px}
+.o-side{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.o-price{font-size:21px;font-weight:800;color:var(--acc);white-space:nowrap;font-variant-numeric:tabular-nums}
+.o-old,.o-unit{font-size:13px;color:var(--mut);white-space:nowrap}
+.o-old{text-decoration:line-through}
+.o-side .btn{margin-top:6px}
+.pt{flex:none;width:52px;height:52px;margin:3px 8px 3px 0;border:1px solid var(--line);border-radius:10px;background:#fff;color:#7a8784;padding:0;overflow:hidden;display:grid;place-items:center}
+.pt img{width:100%;height:100%;object-fit:contain}
+.tag.pn{white-space:normal;font-weight:600;background:none;padding:0;color:var(--mut)}
+.o-img{flex:none;width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:#fff;object-fit:contain;align-self:flex-start}
+.pbig{display:block;width:100%;height:260px;object-fit:contain;background:#fff;border-radius:14px;border:1px solid var(--line);margin:0 0 12px}
+.pbig.none{display:grid;place-items:center;color:#7a8784}
+.pbig.none svg{width:56px;height:56px}
+.pname{margin:0 0 2px;font-size:17px}
+.pprice{margin:0 0 6px;font-size:22px;font-weight:800}
+.pprice span{color:var(--acc)}.pprice s,.pprice small{font-size:14px;font-weight:500;color:var(--mut)}
+.alts{background:var(--bg);border-radius:14px;padding:0 12px}
+.alt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:8px 0;min-height:60px;color:inherit}
+.alts>:first-child{border-top:0}
+.alt .ai{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#7a8784;display:grid;place-items:center;overflow:hidden}
+.alt .ai img{width:100%;height:100%;object-fit:contain}
+.alt .at{flex:1;font-size:14px;display:flex;flex-direction:column;gap:1px}
+.alt .at small{color:var(--mut);font-size:13px}
+.stale{background:var(--accs);border-radius:12px;padding:10px 14px;font-size:14px;margin-top:10px}
+.links{display:grid;gap:8px;margin-top:14px}
+.links .btn{justify-content:flex-start;text-align:left;min-height:52px}
+.links svg,.sheet-actions .btn svg{width:20px;height:20px;flex:none}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--chip);padding:4px;border-radius:14px}
+.seg button{min-height:44px;border:0;border-radius:11px;background:none;font-weight:700;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--brand);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+.hero{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 18px}
+.hero .lead{font-weight:700;color:var(--mut);font-size:16px}
+.hero .big{font-size:clamp(56px,19vw,92px);line-height:1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--brand);margin:4px 0 8px;white-space:nowrap}
+.hero.acc .big{color:var(--acc)}
+.hero .big.txt{font-size:clamp(34px,10vw,52px)}
+.hero p{margin:0;font-size:16px}
+.tl{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:18px 0 8px;background:var(--chip)}
+.tl span{display:block;min-width:6px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:15px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.busyline{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px}
+.dot{flex:none;width:14px;height:14px;border-radius:50%}
+.hm{display:grid;gap:4px;font-size:13px;align-items:center}
+.hm .h{color:var(--mut);text-align:center;font-weight:700}
+.hm .d{color:var(--mut);font-weight:700}
+.hm .c{height:36px;border-radius:9px;background:var(--chip);display:grid;place-items:center;font-weight:700;font-variant-numeric:tabular-nums}
+.trip{border-top:1px solid var(--line)}
+.trip:first-child{border-top:0}
+.trip summary{list-style:none;display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:56px;cursor:pointer}
+.trip summary::-webkit-details-marker{display:none}
+.trip .td{flex:1;font-weight:700}
+.trip .td small{display:block;font-weight:500;color:var(--mut);font-size:13px}
+.trip ul{margin:0;padding:0 14px 6px 34px;columns:2;column-gap:20px}
+.trip li{break-inside:avoid;font-size:15px}
+.trip .btn{margin:6px 14px 14px}
+.bz{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap}
+.sheet-wrap{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet-bg{position:absolute;inset:0;background:rgba(4,14,13,.52)}
+.sheet{position:relative;width:100%;max-width:560px;max-height:90dvh;overflow:auto;overscroll-behavior:contain;background:var(--card);border-radius:22px 22px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(28px)}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.sub{margin:-4px 0 6px;color:var(--mut)}
+.fld{display:block;margin:12px 0}
+.fld>span{display:block;font-size:14px;font-weight:700;color:var(--mut);margin-bottom:5px}
+.fld input,.fld select,.fld textarea{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);padding:10px 12px;font-size:16px}
+.fld textarea{min-height:120px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.check{display:flex;gap:12px;align-items:center;min-height:48px;margin:6px 0;font-weight:600}
+.check input{width:22px;height:22px;accent-color:var(--brand);flex:none}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:48px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:22px;font-weight:700}
+.stepper output{min-width:44px;text-align:center;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.facts{margin:14px 0 4px;padding:12px 14px;background:var(--bg);border-radius:14px;font-size:15px;display:grid;gap:4px}
+.facts p{margin:0}
+.facts:empty{display:none}
+.sheet-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.sheet-actions .btn{flex:1 1 140px}
+.sh{font-size:15px;margin:22px 0 2px;color:var(--brand)}
+fieldset.fs{border:0;padding:0;margin:16px 0 0}
+fieldset.fs legend{font-weight:700;margin-bottom:8px;padding:0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative}
+.opts input{position:absolute;opacity:0;inset:0;margin:0}
+.opts span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;background:var(--bg)}
+.opts input:checked+span{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.opts input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--brand) 55%,transparent)}
+.aisle{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.aisle li{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 14px;border-top:1px solid var(--line);min-height:52px;counter-increment:a}
+.aisle li:first-child{border-top:0}
+.aisle li>span:first-child{flex:1}
+.aisle li>span:first-child::before{content:counter(a) ". ";color:var(--mut);font-variant-numeric:tabular-nums}
+.mv{display:flex;gap:4px}
+.mv button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center}
+.mv button svg{width:18px;height:18px}
+.mv button[disabled]{opacity:.3}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;font-weight:600;max-width:calc(100vw - 24px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast button{border:0;background:none;color:var(--bg);font-weight:800;text-decoration:underline;min-height:40px;padding:0 6px}
+.toast:empty{display:none}
+@media (min-width:600px){.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}.top h1{font-size:36px}}
+.dep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 14px;min-height:62px}
+.dep:first-child{border-top:0}
+.dep.on{background:var(--chip)}
+.dep.late{opacity:.5}
+.dep .dt{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.dep .dm{font-weight:700;font-variant-numeric:tabular-nums}
+.dep small{display:block;font-size:13px;color:var(--mut);font-weight:600}
+.tag.ok{background:var(--oks);color:var(--ok)}
+.live{margin-top:12px}
+.live iframe{display:block;width:100%;height:420px;border:1px solid var(--line);border-radius:14px;background:#fff}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>Einkauf</h1>
+      <p class="store" id="storeLine"></p>
+    </div>
+    <button class="icon-btn" data-act="settings" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"/><circle cx="16" cy="6" r="2.4"/><circle cx="10" cy="12" r="2.4"/><circle cx="18" cy="18" r="2.4"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <div id="note" class="note" hidden></div>
+  <div id="denied" hidden>
+    <div class="empty"><strong>Diese Einkaufsliste ist privat.</strong>Nur die Person, der sie gehört, kann sie öffnen und bearbeiten.</div>
+  </div>
+
+  <section class="view" id="v-liste">
+    <form id="addForm" class="add" autocomplete="off">
+      <input id="addInput" type="text" enterkeyhint="done" maxlength="400" placeholder="Was brauchst du? z. B. 2 Milch" aria-label="Artikel hinzufügen">
+      <button class="btn-add" type="submit" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    </form>
+    <div id="suggest" class="suggest"></div>
+    <div id="dueStrip"></div>
+    <div id="listBody"></div>
+    <div id="listFoot"></div>
+  </section>
+
+  <section class="view" id="v-faellig" hidden>
+    <h2>Bald nachkaufen?</h2>
+    <p class="hint">Die App merkt sich, wie oft du etwas kaufst, und fragt nach, wenn es wieder Zeit wird.</p>
+    <div id="dueList"></div>
+    <div class="sec-h"><h2>Alle deine Artikel</h2><p id="catCount"></p></div>
+    <input id="catQ" class="search" type="search" placeholder="Artikel suchen" aria-label="Artikel suchen">
+    <div id="catList"></div>
+  </section>
+
+  <section class="view" id="v-angebote" hidden>
+    <div id="offBody"></div>
+  </section>
+
+  <section class="view" id="v-los" hidden>
+    <div id="losBody"></div>
+    <div id="liveBox" hidden></div>
+    <div id="losRest"></div>
+  </section>
+
+  <section class="view" id="v-verlauf" hidden>
+    <div id="histBody"></div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Bereiche">
+  <a href="#liste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.2 1.2L7 4.8M3.5 12l1.2 1.2L7 10.8"/><circle cx="5" cy="18" r="1.2"/></svg><span>Liste</span><b class="bdg" id="b-liste"></b></a>
+  <a href="#faellig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 10v3.8l2.6 1.6M9.5 2.8h5"/></svg><span>Fällig</span><b class="bdg" id="b-faellig"></b></a>
+  <a href="#angebote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.6V4h7.6l9.6 9.6-7.6 7.6L3 11.6z"/><circle cx="7.6" cy="8.6" r="1.5"/></svg><span>Angebote</span><b class="bdg" id="b-angebote"></b></a>
+  <a href="#los"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><span>Losgehen</span></a>
+  <a href="#verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4"/><path d="M3.5 3.8v4.6h4.6M12 7.5V12l3.2 2"/></svg><span>Verlauf</span></a>
+</nav>
+
+<div id="sheetWrap" class="sheet-wrap" hidden>
+  <div class="sheet-bg" data-act="close"></div>
+  <form id="sheet" class="sheet" role="dialog" aria-modal="true" novalidate></form>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5;
+const now=()=>Date.now();
+const rid=()=>Math.random().toString(36).slice(2,9)+(Date.now()%1e7).toString(36);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const keyOf=s=>String(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+const eur=n=>typeof n==='number'&&isFinite(n)?n.toLocaleString('de-DE',{style:'currency',currency:'EUR'}):'';
+const safeUrl=u=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u)?u:'';
+const PH='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg>';
+function imgSrc(p,w){const u=p&&p.img;if(typeof u!=='string'||!/^https:\/\/dm\.emea\.cms\.aldi\.cx\/[^\s"'<>]+$/.test(u))return'';return u.replace(/\/scaleWidth\/\d+\//,'/scaleWidth/'+w+'/')}
+const sizeSfx=p=>{const z=(p.size||'').trim();return z&&!(p.name||'').toLowerCase().replace(/\s+/g,' ').includes(z.toLowerCase().replace(/\s+/g,' '))?', '+z:''};
+const prodName=p=>[p.brand,p.name].filter(Boolean).join(' ')+sizeSfx(p);
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'];
+const pad=n=>String(n).padStart(2,'0');
+const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)};
+const dmy=d=>WD[d.getDay()]+' '+d.getDate()+'.'+(d.getMonth()+1)+'.';
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseIso=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const isoLabel=s=>{const d=parseIso(s);return d?dmy(d):''};
+const dur=m=>{m=Math.max(0,Math.round(m));const h=Math.floor(m/60),r=m%60;return h?h+' Std'+(r?' '+r+' Min':''):r+' Min'};
+const minsOf=d=>d.getHours()*60+d.getMinutes();
+function rel(days){if(days<1)return'heute';if(days<2)return'gestern';if(days<7)return'vor '+Math.floor(days)+' Tagen';if(days<10.5)return'vor einer Woche';if(days<60)return'vor '+Math.round(days/7)+' Wochen';const mo=Math.round(days/30);return mo<=1?'vor einem Monat':'vor '+mo+' Monaten'}
+function every(d){if(!d)return'';if(d<1.5)return'jeden Tag';if(d<10)return'alle '+Math.round(d)+' Tage';const w=Math.round(d/7);return w<=1?'jede Woche':'alle '+w+' Wochen'}
+
+const CATS=[['obst','Obst & Gemüse'],['brot','Brot & Backwaren'],['kuehl','Milch, Käse & Kühlregal'],['fleisch','Fleisch, Wurst & Fisch'],['vorrat','Nudeln, Reis & Vorrat'],['frueh','Frühstück, Kaffee & Süßes'],['getr','Getränke'],['tk','Tiefkühl'],['drog','Drogerie & Haushalt'],['aktion','Aktionsware'],['sonst','Sonstiges']];
+const CATN=Object.fromEntries(CATS);
+const DICT={
+obst:'apfel aepfel banane bananen birne orange orangen mandarine clementine zitrone limette traube trauben beere erdbeer erdbeeren himbeer heidelbeer blaubeer kiwi mango ananas avocado melone wassermelone tomate tomaten gurke paprika zwiebel zwiebeln knoblauch kartoffel kartoffeln moehre moehren karotte karotten salat eisberg spinat brokkoli blumenkohl zucchini aubergine pilze champignons lauch porree kohl ingwer kraeuter petersilie basilikum schnittlauch radieschen sellerie rucola feldsalat spargel kuerbis suesskartoffel obst gemuese',
+brot:'brot broetchen toast toastbrot baguette croissant croissants brezel laugen kuchen berliner ciabatta wrap wraps tortilla knaeckebrot zwieback',
+kuehl:'milch joghurt jogurt quark sahne schlagsahne butter margarine kaese mozzarella feta gouda frischkaese eier skyr schmand pudding kefir buttermilch tofu hummus aufstrich creme fraiche',
+fleisch:'fleisch hack hackfleisch haehnchen huhn pute puten rind rinder schwein schnitzel steak wurst salami schinken wiener wuerstchen bratwurst speck lachs fisch garnelen aufschnitt leberwurst mett gyros frikadellen',
+vorrat:'nudeln spaghetti penne fusilli pasta lasagne reis basmatireis mehl zucker salz pfeffer oel olivenoel rapsoel essig ketchup senf mayo mayonnaise sosse sauce pesto tomatenmark passata dosentomaten konserve bohnen linsen kichererbsen mais thunfisch suppe bruehe gewuerz backpulver hefe couscous bulgur',
+frueh:'kaffee tee kakao muesli cornflakes haferflocken marmelade konfituere honig nutella schokolade keks kekse butterkeks chips kartoffelchips nuesse erdnuss erdnussbutter gummibaerchen suessigkeiten snack cracker riegel salzstangen popcorn',
+getr:'wasser mineralwasser sprudel saft cola limo limonade bier wein sekt eistee energy schorle haferdrink hafermilch sojadrink mandeldrink smoothie',
+tk:'tk tiefkuehl pizza eis speiseeis pommes fischstaebchen',
+drog:'toilettenpapier klopapier kuechenrolle taschentuecher zahnpasta zahnbuerste shampoo duschgel seife deo rasierer waschmittel weichspueler spuelmittel tabs spuelmaschinentabs muellbeutel alufolie frischhaltefolie backpapier schwamm reiniger putzmittel windeln binden tampons handcreme batterien katzenfutter hundefutter katzenstreu kerzen feuchttuecher wattepads'};
+const STEMS=[];for(const c in DICT)for(const w of DICT[c].split(' '))STEMS.push([w,c]);
+function guessCat(name){const ws=keyOf(name).split(' ').filter(Boolean);let best='sonst',score=0;for(const w of ws)for(const [s,c] of STEMS){let sc=0;if(w===s)sc=200+s.length;else if(s.length>=3&&w.endsWith(s))sc=100+s.length;else if(s.length>=4&&w.includes(s))sc=s.length;if(sc>score){score=sc;best=c}}return best}
+
+const BUSY=['Leer','Ruhig','Normal','Voll','Sehr voll'];
+const BUSYC=['#3aa876','#8cc66a','#e8c24a','#ef8a4a','#dd4a32'];
+const BUSYT=['#0f231b','#13240c','#2b2104','#2e1405','#fff'];
+const EVERY=[2,3,5,7,14,21,28,42,56,84];
+const STOP=new Set(['bio','frisch','frische','frischer','frisches','gross','grosse','klein','kleine','xxl','packung','pack','stueck','und','mit','oder','von','der','die','das','fuer','vegan','light']);
+const ICO={
+chkOff:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+chkOn:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.4l3.3 3.3L17.2 8.8" fill="none" stroke="var(--card)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+ext:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>'};
+
+const DEF={store:{name:'ALDI SÜD',address:'Mathias-Brüggen-Straße 112, 50829 Köln',placeId:'ChIJybYZPw8wv0cRl0W-ylTyUgE'},home:'',open:480,close:1260,mode:'walk',walk:13,bike:5,tramTo:3,tramWait:10,tramRide:3,tramFrom:3,kvbStop:'274',shopBase:8,shopPer:1,sortAisle:true,aisle:CATS.map(c=>c[0]),
+tramInfo:'Linie 5 ab Alter Flughafen Butzweilerhof Richtung Sparkasse Am Butzweilerhof, 2 Stationen. Von dort etwa 200 m bis zur Filiale.'};
+const S={list:{items:[]},items:{items:{}},trips:{trips:[]},settings:{},sortiment:null,offers:null,tram:null,busyG:null};
+
+function cfg(){const s=S.settings||{};const o={...DEF,...s,store:{...DEF.store,...(s.store&&typeof s.store==='object'?s.store:{})}};
+ const a=Array.isArray(o.aisle)?o.aisle.filter((x,k,arr)=>CATN[x]&&arr.indexOf(x)===k):[];for(const [id] of CATS)if(!a.includes(id))a.push(id);o.aisle=a;
+ for(const k of ['open','close','walk','bike','tramTo','tramWait','tramRide','tramFrom','shopBase','shopPer']){const v=Number(o[k]);o[k]=isFinite(v)&&v>=0?v:DEF[k]}
+ if(!(o.close>o.open)){o.open=DEF.open;o.close=DEF.close}
+ if(!['walk','tram','bike'].includes(o.mode))o.mode='walk';
+ for(const k of ['home','tramInfo'])o[k]=typeof o[k]==='string'?o[k]:DEF[k];
+ o.kvbStop=/^\d{1,5}$/.test(String(o.kvbStop))?String(o.kvbStop):DEF.kvbStop;
+ for(const k of ['name','address','placeId'])o.store[k]=typeof o.store[k]==='string'?o.store[k]:DEF.store[k];
+ return o}
+function norm(n,d){
+ d=d&&typeof d==='object'&&!Array.isArray(d)?d:{};
+ if(n==='list')d.items=Array.isArray(d.items)?d.items.filter(i=>i&&typeof i.name==='string'&&keyOf(i.name)).map(i=>({id:String(i.id||rid()),name:i.name.slice(0,80),key:keyOf(i.name),qty:Math.max(1,Math.min(99,parseInt(i.qty)||1)),note:typeof i.note==='string'?i.note.slice(0,140):'',cat:CATN[i.cat]?i.cat:guessCat(i.name),done:!!i.done,addedAt:+i.addedAt||now()})):[];
+ if(n==='items'){const src=d.items&&typeof d.items==='object'?d.items:{};const out={};for(const k in src){const it=src[k];if(!it||typeof it.name!=='string'||!keyOf(k))continue;out[k]={name:it.name.slice(0,80),cat:CATN[it.cat]?it.cat:guessCat(it.name),buys:Array.isArray(it.buys)?it.buys.filter(t=>typeof t==='number'&&isFinite(t)).sort((a,b)=>a-b).slice(-15):[],every:+it.every>0?+it.every:0,snooze:+it.snooze||0,mute:!!it.mute,pid:typeof it.pid==='string'?it.pid:''}}d.items=out}
+ if(n==='trips')d.trips=Array.isArray(d.trips)?d.trips.filter(t=>t&&typeof t.t==='number').map(t=>({t:t.t,busy:[1,2,3,4,5].includes(t.busy)?t.busy:null,items:Array.isArray(t.items)?t.items.filter(x=>x&&typeof x.n==='string').map(x=>({n:x.n.slice(0,80),q:Math.max(1,parseInt(x.q)||1)})):[]})).sort((a,b)=>a.t-b.t).slice(-200):[];
+ if(n==='sortiment')d.products=Array.isArray(d.products)?d.products.filter(p=>p&&typeof p.name==='string'&&typeof p.price==='number'&&isFinite(p.price)&&p.id!=null).map(p=>({...p,id:String(p.id)})):[];
+ if(n==='offers'){d.groups=Array.isArray(d.groups)?d.groups.filter(g=>g&&Array.isArray(g.items)).map(g=>({...g,items:g.items.filter(it=>it&&typeof it.name==='string')})):[];d.week=d.week&&typeof d.week==='object'?d.week:{}}
+ if(n==='tram'){const days={};const src=d.days&&typeof d.days==='object'?d.days:{};const f=a=>Array.isArray(a)?a.filter(x=>Number.isInteger(x)&&x>=0&&x<1440):[];for(const k of Object.keys(src)){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;const v=src[k]&&typeof src[k]==='object'?src[k]:{};days[k]={hin:f(v.hin),rueck:f(v.rueck)}}d.days=days;d.ride=Math.max(1,Math.min(30,Math.round(+d.ride)||3));d.line=typeof d.line==='string'?d.line.slice(0,6):'5';for(const k of ['hin','rueck'])d[k]=d[k]&&typeof d[k]==='object'?{stop:typeof d[k].stop==='string'?d[k].stop.slice(0,80):'',toStop:typeof d[k].toStop==='string'?d[k].toStop.slice(0,80):''}:{stop:'',toStop:''};d.from=typeof d.from==='string'?d.from:'';d.to=typeof d.to==='string'?d.to:''}
+ if(n==='busyG'){const hours={};const src=d.hours&&typeof d.hours==='object'?d.hours:{};for(const wd of Object.keys(src)){if(!/^[0-6]$/.test(wd)||!src[wd]||typeof src[wd]!=='object')continue;const one={};for(const h of Object.keys(src[wd])){const v=+src[wd][h];if(/^\d{1,2}$/.test(h)&&+h<24&&isFinite(v)&&v>=0&&v<=100)one[+h]=Math.round(v)}hours[wd]=one}d.hours=hours;d.fetched=typeof d.fetched==='string'?d.fetched:'';d.place=typeof d.place==='string'?d.place.slice(0,120):''}
+ return d}
+
+/* ---------- storage (nur auf diesem Gerät) ---------- */
+const LS='einkauf.v1.';
+function lsSet(n){try{localStorage.setItem(LS+n,JSON.stringify(S[n]))}catch(e){toast('Speichern auf dem Gerät hat nicht geklappt.')}}
+for(const n of Object.keys(S)){try{const v=localStorage.getItem(LS+n);if(v)S[n]=norm(n,JSON.parse(v))}catch(e){}}
+const MINE=['list','items','trips','settings'];
+let mode='local',lastFetch=0;
+function save(n){lsSet(n)}
+async function loadData(){
+ lastFetch=now();
+ for(const [n,file] of [['offers','offers.json'],['sortiment','sortiment.json'],['tram','tram.json'],['busyG','busy.json']]){
+  try{const r=await fetch(file+'?t='+now(),{cache:'no-store'});if(!r.ok)continue;const d=await r.json();S[n]=norm(n,d);lsSet(n)}catch(e){}}
+ render()}
+async function init(){
+ route();
+ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+ loadData();
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+function note(t){const el=$('#note');el.textContent=t;el.hidden=!t}
+
+/* ---------- logic ---------- */
+function stats(key){
+ const it=S.items.items[key];if(!it)return null;
+ const u=[];for(const t of it.buys){if(!u.length||t-u[u.length-1]>12*3600e3)u.push(t)}
+ const gaps=[];for(let k=1;k<u.length;k++)gaps.push((u[k]-u[k-1])/DAY);
+ const r=gaps.slice(-5).sort((a,b)=>a-b);
+ const med=r.length?(r.length%2?r[(r.length-1)/2]:(r[r.length/2-1]+r[r.length/2])/2):null;
+ const last=u.length?u[u.length-1]:null;
+ return{it,last,n:u.length,since:last!=null?(now()-last)/DAY:null,interval:it.every||med,auto:!it.every,med}}
+function dueList(){
+ const onList=new Set(S.list.items.map(i=>i.key));const out=[];
+ for(const key in S.items.items){const s=stats(key);
+  if(!s||s.it.mute||!s.interval||s.last==null||onList.has(key)||(s.it.snooze||0)>now())continue;
+  const r=s.since/s.interval;
+  if(r>=0.9)out.push({key,s,r,level:'due'});else if(r>=0.75)out.push({key,s,r,level:'soon'})}
+ return out.sort((a,b)=>b.r-a.r)}
+const stem=w=>w.length>4?w.replace(/(en|n|e|s)$/,''):w;
+const owCache=new WeakMap();
+function offerWords(o){let w=owCache.get(o);if(!w){w=new Set([...keyOf((o.name||'')+' '+(o.generic||'')).split(' '),...(Array.isArray(o.tags)?o.tags:[]).flatMap(t=>[keyOf(t),...keyOf(t).split(' ')])].filter(Boolean).map(stem));owCache.set(o,w)}return w}
+const SYN=[['toilettenpapier','klopapier','wc papier','klorolle','klorollen'],['hackfleisch','hack','gehacktes'],['haehnchen','huhn','chicken','haehnchenbrust','haehnchenschenkel','chicken nuggets'],['pommes','pommes frites','fritten'],['nudeln','pasta','spaghetti','penne','fusilli','tagliatelle'],['kartoffeln','kartoffel'],['eier','ei'],['kaese','kaesescheiben','scheibenkaese','reibekaese'],['joghurt','jogurt'],['toast','toastbrot'],['kuechenrolle','kuechentuecher','kuechenpapier'],['waschmittel','vollwaschmittel','colorwaschmittel','fluessigwaschmittel'],['speck','speckwuerfel','bacon'],['saft','fruchtsaft'],['eis','speiseeis','eiscreme'],['brot','brote'],['zahnpasta','zahncreme']];
+const SYNMAP=new Map();for(const g of SYN)for(const w of g)SYNMAP.set(w,g);
+function matchLevel(key,o){
+ const tags=(Array.isArray(o.tags)?o.tags:[]).map(keyOf);
+ const iw=key.split(' ').filter(w=>w.length>=2&&!STOP.has(w));if(!iw.length)return 0;
+ const head=iw[iw.length-1];
+ const cands=new Set([key,head,...(SYNMAP.get(key)||[]),...(SYNMAP.get(head)||[])]);
+ const ow=offerWords(o);const words=keyOf((o.name||'')+' '+(o.generic||'')).split(' ');
+ let best=0;
+ for(const c of cands){
+  if(tags.includes(c)||keyOf(o.generic)===c){best=Math.max(best,(c===key||c===head)?3:2);continue}
+  if(c.includes(' ')){if(keyOf(o.name).includes(c))best=Math.max(best,1);continue}
+  if(ow.has(stem(c)))best=Math.max(best,1)}
+ if(best)return best;
+ /* German compound nouns end in the head noun: "Markenbutter" is butter. Only for the user's own word, not for synonyms. */
+ if(head.length>=4&&words.some(w=>w.length>head.length&&w.endsWith(head)))return 1;
+ return 0}
+function matchOffer(key,o){return matchLevel(key,o)>0}
+function offerState(g){const t=iso(new Date());const o=S.offers||{};if(g.type==='perm')return'active';const to=g.to||(o.week&&o.week.to)||'';
+ if(to&&t>to)return'expired';if(g.from&&t<g.from)return'upcoming';return'active'}
+function bestOffer(key){
+ if(!S.offers)return null;let best=null;
+ for(const g of S.offers.groups){const st=offerState(g);if(st==='expired')continue;
+  for(const it of g.items){if(typeof it.price!=='number'||!matchOffer(key,it))continue;
+   if(!best||it.price<best.it.price)best={it,g,upcoming:st==='upcoming'}}}
+ return best}
+function pinned(key){const it=S.items.items[key];if(!it||!it.pid||!S.sortiment)return null;return S.sortiment.products.find(p=>p.id===it.pid)||null}
+function sortMatches(key){if(!S.sortiment)return[];return S.sortiment.products.filter(p=>matchOffer(key,p)).sort((a,b)=>a.price-b.price).slice(0,40)}
+function unitPrice(p){
+ const m=/(\d+(?:[.,]\d+)?)\s*€\s*\/\s*(\d+(?:[.,]\d+)?)?\s*([a-zäöüß]+)/i.exec(String(p.unit||'').replace(/\s+/g,' '));if(!m)return null;
+ const n=m[2]?+m[2].replace(',','.'):1;let v=+m[1].replace(',','.')/(n||1);const u=m[3].toLowerCase();
+ if(!isFinite(v))return null;
+ if(u==='g')return{v:v*1000,b:'kg'};if(u==='ml')return{v:v*1000,b:'l'};return{v,b:u}}
+const chCache={s:null,o:null,day:'',m:new Map()};
+/* Alle passenden Produkte, das günstigste zuerst. Nur die beste Trefferklasse zählt, damit "Milch" nicht bei Kokosmilch landet, wenn es echte Milch gibt. */
+function ranked(key){
+ const day=iso(new Date());
+ if(chCache.s!==S.sortiment||chCache.o!==S.offers||chCache.day!==day){chCache.s=S.sortiment;chCache.o=S.offers;chCache.day=day;chCache.m=new Map()}
+ if(chCache.m.has(key))return chCache.m.get(key);
+ const c=[];
+ if(S.sortiment)for(const p of S.sortiment.products){const L=matchLevel(key,p);if(L)c.push({p,src:'sortiment',L,price:p.price,up:unitPrice(p)})}
+ if(S.offers)for(const g of S.offers.groups){if(offerState(g)!=='active')continue;
+  for(const it of g.items){if(typeof it.price!=='number'||!isFinite(it.price))continue;const L=matchLevel(key,it);if(L)c.push({p:it,g,src:'offer',L,price:it.price,up:unitPrice(it)})}}
+ let out=[];
+ if(c.length){
+  const top=Math.max(...c.map(x=>x.L));const pool=c.filter(x=>x.L===top);
+  const cnt={};for(const x of pool)if(x.up)cnt[x.up.b]=(cnt[x.up.b]||0)+1;
+  const dom=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  const withUp=dom&&cnt[dom]>1?pool.filter(x=>x.up&&x.up.b===dom).sort((a,b)=>a.up.v-b.up.v||a.price-b.price):[];
+  const rest=pool.filter(x=>!withUp.includes(x)).sort((a,b)=>a.price-b.price);
+  out=[...withUp,...rest]}
+ chCache.m.set(key,out);return out}
+function cheapest(key){return ranked(key)[0]||null}
+function priceFor(i){
+ /* Festgelegtes Produkt gewinnt. Sonst das günstigste passende (Sortiment oder laufendes Angebot). Ein Angebot kann eine andere Marke sein, darum steht es zusätzlich als Hinweis. */
+ const o=bestOffer(i.key);const p=pinned(i.key);
+ const label=o?(o.upcoming?'Angebot ab '+isoLabel(o.g.from)+': ':'Angebot: ')+eur(o.it.price):'';
+ if(p)return{price:p.price,offer:false,label,o,p,pick:'pin'};
+ const ch=cheapest(i.key);
+ if(ch&&ch.src==='sortiment')return{price:ch.p.price,offer:false,label:o&&o.it.price<ch.p.price?label:'',o,p:ch.p,pick:'cheap',ch};
+ if(ch)return{price:ch.p.price,offer:true,label:'Angebot: '+eur(ch.p.price),o,p:ch.p,pick:'cheap',ch};
+ if(o)return{price:o.it.price,offer:true,label,o,p:o.it,pick:'offer'};
+ return null}
+function parseEntry(s){
+ s=String(s||'').trim().replace(/\s+/g,' ');let q=1;
+ const m=/^(\d{1,2})\s*[x×*]?\s+(.+)$/i.exec(s)||/^(\d{1,2})[x×*](.+)$/i.exec(s);
+ if(m&&!/^(g|kg|ml|l|cl|stk|st|liter|gramm)\b/i.test(m[2].trim())){q=+m[1];s=m[2].trim()}
+ else{const m2=/^(.+?)\s+[x×]\s?(\d{1,2})$/i.exec(s);if(m2){s=m2[1];q=+m2[2]}}
+ return{name:s?s.charAt(0).toUpperCase()+s.slice(1):'',qty:Math.max(1,Math.min(99,q||1))}}
+function ensureCat(key,name,cat){let it=S.items.items[key];if(!it){it=S.items.items[key]={name,cat:cat||guessCat(name),buys:[],every:0,snooze:0,mute:false};save('items')}return it}
+function addItem(name,qty=1,note='',quiet=true){
+ const key=keyOf(name);if(!key)return false;
+ const ex=S.list.items.find(i=>i.key===key&&!i.done);
+ if(ex){if(note&&!ex.note){ex.note=note.slice(0,140);save('list');render()}toast(ex.name+' steht schon auf der Liste.');return false}
+ const known=S.items.items[key];const nm=known?known.name:name;
+ const it=ensureCat(key,nm);
+ S.list.items.push({id:rid(),name:nm,key,qty,note:note.slice(0,140),cat:it.cat,done:false,addedAt:now()});
+ save('list');render();if(!quiet)toast(nm+' ist auf der Liste.');return true}
+function recordBuy(key,name,cat,t){const it=ensureCat(key,name,cat);it.name=name;it.cat=cat||it.cat;it.buys=[...it.buys,t].sort((a,b)=>a-b).slice(-15);it.snooze=0}
+function finishTrip(when,busy){
+ const t=now()-when*60000;const bought=S.list.items.filter(i=>i.done);
+ for(const i of bought)recordBuy(i.key,i.name,i.cat,t);
+ S.trips.trips=[...S.trips.trips,{t,busy,items:bought.map(i=>({n:i.name,q:i.qty}))}].sort((a,b)=>a.t-b.t).slice(-200);
+ S.list.items=S.list.items.filter(i=>!i.done);
+ save('items');save('trips');save('list');render();toast('Gespeichert: '+bought.length+' Artikel im Verlauf.')}
+
+/* ---------- opening hours ---------- */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+function holiday(d){
+ const md=(d.getMonth()+1)*100+d.getDate();
+ const fx={101:'Neujahr',501:'Tag der Arbeit',1003:'Tag der Deutschen Einheit',1101:'Allerheiligen',1225:'1. Weihnachtstag',1226:'2. Weihnachtstag'};
+ if(fx[md])return fx[md];
+ const e=easter(d.getFullYear());const diff=Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-e)/DAY);
+ return{'-2':'Karfreitag','1':'Ostermontag','39':'Christi Himmelfahrt','50':'Pfingstmontag','60':'Fronleichnam'}[diff]||null}
+const SHORT=d=>{const md=(d.getMonth()+1)*100+d.getDate();return md===1224||md===1231};
+const closeOf=(d,c)=>SHORT(d)?Math.min(c.close,840):c.close;
+function storeStatus(d,c){
+ const m=minsOf(d)+d.getSeconds()/60;const hol=holiday(d);const sun=d.getDay()===0;const cl=closeOf(d,c);
+ if(!hol&&!sun){if(m<c.open)return{state:'before',open:c.open,close:cl};if(m<cl)return{state:'open',open:c.open,close:cl}}
+ const reason=hol?'Heute ist '+hol+', die Filiale hat zu':sun?'Sonntags ist geschlossen':'Für heute ist geschlossen';
+ for(let k=1;k<=10;k++){const nd=new Date(d.getFullYear(),d.getMonth(),d.getDate()+k);if(nd.getDay()!==0&&!holiday(nd))return{state:'closed',reason,next:nd,open:c.open,close:closeOf(nd,c)}}
+ return{state:'closed',reason,next:null,open:c.open,close:c.close}}
+const travelMin=(c,m=c.mode)=>m==='tram'?c.tramTo+c.tramWait+c.tramRide+c.tramFrom:m==='bike'?c.bike:c.walk;
+const shopMin=c=>Math.round(c.shopBase+c.shopPer*S.list.items.filter(i=>!i.done).length);
+function slotsFor(c){const s=[];for(let a=c.open;a<c.close;a+=120)s.push([a,Math.min(a+120,c.close)]);return s}
+function slotIdx(m,sl){for(let k=0;k<sl.length;k++)if(m<sl[k][1])return k;return sl.length-1}
+function busyGrid(c){const sl=slotsFor(c);const g={};for(const t of S.trips.trips){if(!t.busy)continue;const d=new Date(t.t);if(d.getDay()===0)continue;const k=d.getDay()+'-'+slotIdx(minsOf(d),sl);const e=g[k]||(g[k]={sum:0,n:0});e.sum+=t.busy;e.n++}return{sl,g}}
+
+/* ---------- links ---------- */
+function mapsPlace(c){return'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(c.store.name+' '+c.store.address)+(c.store.placeId?'&query_place_id='+encodeURIComponent(c.store.placeId):'')}
+function mapsDir(c,mode){return'https://www.google.com/maps/dir/?api=1'+(c.home?'&origin='+encodeURIComponent(c.home):'')+'&destination='+encodeURIComponent(c.store.name+', '+c.store.address)+(c.store.placeId?'&destination_place_id='+encodeURIComponent(c.store.placeId):'')+'&travelmode='+mode}
+
+/* ---------- render ---------- */
+let view='liste',offFilter='match';
+function route(){const h=(location.hash||'').slice(1);view=['liste','faellig','angebote','los','verlauf'].includes(h)?h:'liste';render();window.scrollTo(0,0)}
+function render(){
+ const denied=mode==='denied';$('#denied').hidden=!denied;
+ $$('.view').forEach(v=>v.hidden=denied||v.id!=='v-'+view);
+ $$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+view?'page':'false'));
+ renderHeader();if(denied)return;
+ ({liste:rListe,faellig:rFaellig,angebote:rAngebote,los:rLos,verlauf:rVerlauf})[view]();
+ renderBadges()}
+function renderHeader(){
+ const c=cfg();const st=storeStatus(new Date(),c);
+ let pill;
+ if(st.state==='open')pill=`<span class="pill"><i></i>offen bis ${hm(st.close)}</span>`;
+ else if(st.state==='before')pill=`<span class="pill closed"><i></i>öffnet um ${hm(st.open)}</span>`;
+ else pill=`<span class="pill closed"><i></i>zu${st.next?', öffnet '+WD[st.next.getDay()]+' '+hm(st.open):''}</span>`;
+ $('#storeLine').innerHTML=`<span>${esc(c.store.name)}, ${esc(c.store.address.split(',')[0])}</span>${pill}`}
+function renderBadges(){
+ const open=S.list.items.filter(i=>!i.done).length;
+ $('#b-liste').textContent=open?open:'';
+ const due=dueList().filter(d=>d.level==='due').length;$('#b-faellig').textContent=due?due:'';
+ $('#b-angebote').textContent=matchCount()||''}
+function knownKeys(){return new Set([...S.list.items.map(i=>i.key),...Object.entries(S.items.items).filter(([,v])=>v.buys.length).map(([k])=>k)])}
+function allOffers(){const out=[];if(!S.offers)return out;const keys=[...knownKeys()];for(const g of S.offers.groups){const st=offerState(g);for(const it of g.items){const m=keys.filter(k=>matchOffer(k,it));out.push({g,it,st,m})}}return out}
+function matchCount(){return allOffers().filter(x=>x.m.length&&x.st!=='expired').length}
+
+/* list view */
+function rowHtml(i){
+ const p=priceFor(i);const meta=[];
+ if(i.note)meta.push(`<span>${esc(i.note)}</span>`);
+ if(p&&p.p)meta.push(`<span class="tag pn">${esc(prodName(p.p))}</span>`);
+ if(p&&p.label)meta.push(`<span class="tag acc">${esc(p.label)}</span>`);
+ const im=p&&p.p?imgSrc(p.p,160):'';
+ const th=p&&p.p?`<button type="button" class="pt" data-act="prod" data-key="${esc(i.key)}" aria-label="Produkt ansehen: ${esc(prodName(p.p))}">${im?`<img src="${esc(im)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:PH}</button>`:'';
+ return`<div class="row${i.done?' is-done':''}"><button type="button" class="chk" data-act="toggle" data-id="${esc(i.id)}" aria-pressed="${i.done}" aria-label="${esc(i.name)} ${i.done?'wieder offen':'abhaken'}">${i.done?ICO.chkOn:ICO.chkOff}</button>${th}<button type="button" class="rb" data-act="edit" data-id="${esc(i.id)}"><span class="nm">${i.qty>1?`<b>${i.qty}×</b> `:''}${esc(i.name)}</span>${meta.length?`<span class="meta">${meta.join('')}</span>`:''}</button>${p?`<span class="pr${p.offer?' acc':''}">${p.offer?'':'ca. '}${eur(p.price*i.qty)}</span>`:''}</div>`}
+function renderSuggest(){
+ const inp=$('#addInput');const q=keyOf(parseEntry(inp.value).name);const focused=document.activeElement===inp;
+ const onl=new Set(S.list.items.filter(i=>!i.done).map(i=>i.key));
+ if(!q)for(const d of dueList())if(d.level==='due')onl.add(d.key);
+ let arr=Object.entries(S.items.items).filter(([k])=>!onl.has(k));
+ if(q)arr=arr.filter(([k])=>k.includes(q)&&k!==q).sort((a,b)=>(b[0].startsWith(q)-a[0].startsWith(q))||(b[1].buys.length-a[1].buys.length));
+ else if(focused||!S.list.items.length)arr=arr.filter(([,v])=>v.buys.length).sort((a,b)=>b[1].buys.length-a[1].buys.length);
+ else arr=[];
+ arr=arr.slice(0,q?6:8);
+ $('#suggest').innerHTML=arr.length?(q?'':'<span class="lbl">Oft gekauft</span>')+arr.map(([k,v])=>`<button type="button" class="chip" data-act="addKey" data-key="${esc(k)}">+ ${esc(v.name)}</button>`).join(''):''}
+function rListe(){
+ const c=cfg();
+ const open=S.list.items.filter(i=>!i.done),done=S.list.items.filter(i=>i.done);
+ const due=dueList().filter(d=>d.level==='due');
+ $('#dueStrip').innerHTML=due.length?`<div class="due-strip"><div class="ds-h"><strong>${due.length===1?'1 Sache ist':due.length+' Sachen sind'} vielleicht fällig</strong><a href="#faellig">Ansehen</a></div><div class="chips">${due.slice(0,6).map(d=>`<button type="button" class="chip acc" data-act="addKey" data-key="${esc(d.key)}">+ ${esc(d.s.it.name)}</button>`).join('')}</div></div>`:'';
+ renderSuggest();
+ if(!S.list.items.length){$('#listBody').innerHTML=`<div class="empty"><strong>Die Liste ist leer.</strong>Tipp oben ein, was du brauchst. Mit einer Zahl davor, etwa „2 Milch“, trägst du gleich die Menge ein. Eine ganze Liste kannst du auch einfügen, eine Sache pro Zeile oder mit Komma getrennt.</div>`;$('#listFoot').innerHTML='';return}
+ let h='';
+ if(c.sortAisle){for(const cat of c.aisle){const its=open.filter(i=>i.cat===cat);if(!its.length)continue;h+=`<h3 class="cat">${esc(CATN[cat])}<span>${its.length}</span></h3><div class="rows">${its.map(rowHtml).join('')}</div>`}}
+ else if(open.length)h+=`<div class="rows" style="margin-top:14px">${[...open].sort((a,b)=>a.addedAt-b.addedAt).map(rowHtml).join('')}</div>`;
+ if(!open.length)h+=`<p class="allset">Alles im Wagen.</p>`;
+ if(done.length)h+=`<h3 class="cat">Im Wagen<span>${done.length}</span></h3><div class="rows">${done.map(rowHtml).join('')}</div>`;
+ $('#listBody').innerHTML=h;
+ let tot=0,cnt=0;for(const i of S.list.items){const p=priceFor(i);if(p){tot+=p.price*i.qty;cnt++}}
+ $('#listFoot').innerHTML=`<div class="foot">${cnt?`<p class="est">Geschätzt <strong>${eur(tot)}</strong> <span>(${cnt} von ${S.list.items.length} mit Preis)</span></p>`:''}<button type="button" class="btn primary wide" data-act="finish"${done.length?'':' disabled'}>Einkauf abschließen${done.length?' ('+done.length+')':''}</button>${done.length?`<button type="button" class="btn ghost" data-act="uncheck">Alle Haken entfernen</button>`:`<p class="hint">Hak im Laden ab, was im Wagen liegt, und schließ den Einkauf hier ab. So lernt die App, wie oft du was kaufst.</p>`}</div>`}
+
+/* due view */
+function dueCard(d){
+ const s=d.s,it=s.it;const off=bestOffer(d.key);
+ const rh=s.auto?`Sonst etwa ${every(s.interval)}.`:`Dein Rhythmus: ${every(s.interval)}.`;
+ const q=d.level==='due'?`<p class="q">Brauchst du Nachschub?</p>`:`<p>In etwa ${Math.max(1,Math.round(s.interval-s.since))} ${Math.round(s.interval-s.since)<=1?'Tag':'Tagen'} wieder fällig.</p>`;
+ return`<article class="due lvl-${d.level}"><h3>${esc(it.name)}</h3><p>Zuletzt ${rel(s.since)} gekauft. ${rh}</p>${q}${off?`<p><span class="tag acc">${off.upcoming?'Angebot ab '+esc(isoLabel(off.g.from)):'Gerade im Angebot'}: ${eur(off.it.price)}</span></p>`:''}<div class="due-act"><button type="button" class="btn primary sm" data-act="addKey" data-key="${esc(d.key)}">Auf die Liste</button><button type="button" class="btn sm" data-act="snooze" data-key="${esc(d.key)}">Hab noch</button><button type="button" class="btn ghost sm" data-act="editKey" data-key="${esc(d.key)}">Details</button></div></article>`}
+function rFaellig(){
+ const due=dueList();const a=due.filter(d=>d.level==='due'),b=due.filter(d=>d.level==='soon');
+ const anyRhythm=Object.keys(S.items.items).some(k=>{const s=stats(k);return s&&s.interval});
+ $('#dueList').innerHTML=(a.length||b.length)?a.map(dueCard).join('')+(b.length?`<h3 class="cat">Bald fällig</h3>`+b.map(dueCard).join(''):''):`<div class="empty"><strong>Gerade ist nichts fällig.</strong>${anyRhythm?'Sobald etwas wieder dran ist, taucht es hier auf.':'Sobald du etwas zweimal gekauft hast, kennt die App deinen Rhythmus. Du kannst ihn auch selbst festlegen: unten auf einen Artikel tippen.'}</div>`;
+ rCatalog()}
+function rCatalog(){
+ const q=keyOf($('#catQ').value);const onl=new Set(S.list.items.map(i=>i.key));
+ let arr=Object.keys(S.items.items).map(k=>({k,s:stats(k)}));
+ $('#catCount').textContent=arr.length?arr.length+' Artikel':'';
+ if(q)arr=arr.filter(x=>x.k.includes(q));
+ arr.sort((x,y)=>(y.s.last||0)-(x.s.last||0)||x.s.it.name.localeCompare(y.s.it.name,'de'));
+ if(!arr.length){$('#catList').innerHTML=`<p class="hint">${q?'Nichts gefunden.':'Hier landet alles, was du einmal auf die Liste gesetzt hast.'}</p>`;return}
+ $('#catList').innerHTML=`<div class="rows">${arr.slice(0,250).map(({k,s})=>{const sub=[s.last!=null?'zuletzt '+rel(s.since):'noch nie gekauft',s.interval?(s.auto?'etwa ':'')+every(s.interval):'',s.it.mute?'keine Erinnerung':''].filter(Boolean).join(', ');return`<button type="button" class="crow" data-act="editKey" data-key="${esc(k)}"><span class="ct"><span class="nm">${esc(s.it.name)}</span><small>${esc(sub)}</small></span>${onl.has(k)?'<span class="tag">auf der Liste</span>':''}</button>`}).join('')}</div>`}
+
+/* offers view */
+function rAngebote(){
+ const o=S.offers;const el=$('#offBody');
+ const links=`<div class="links"><a class="btn" href="https://www.aldi-sued.de/de/angebote.html" rel="noopener">${ICO.ext}Alle Angebote auf aldi-sued.de</a>${safeUrl(o&&o.prospekt)?`<a class="btn" href="${esc(o.prospekt)}" rel="noopener">${ICO.ext}Prospekt zum Blättern</a>`:''}</div>`;
+ if(!o||!o.groups.length){el.innerHTML=`<h2>Angebote</h2><div class="empty"><strong>Noch keine Angebote geladen.</strong>Die Angebote der Woche kommen jeden Montag früh automatisch hier rein.</div>`+links;return}
+ const all=allOffers().filter(x=>x.st!=='expired'||(o.week&&iso(new Date())>o.week.to));
+ const F=[['match','Für dich',x=>x.m.length>0],['food','Lebensmittel',x=>x.it.kind==='food'],['drogerie','Drogerie & Haushalt',x=>x.it.kind==='drogerie'],['nonfood','Aktionsware',x=>x.it.kind!=='food'&&x.it.kind!=='drogerie'],['all','Alle',()=>true]];
+ const cnt=Object.fromEntries(F.map(([id,,fn])=>[id,all.filter(fn).length]));
+ if(offFilter==='match'&&!cnt.match)offFilter='food';
+ const fn=F.find(f=>f[0]===offFilter)[2];
+ const stale=o.week&&o.week.to&&iso(new Date())>o.week.to;
+ let h=`<div class="offhead"><h2>Angebote${o.week&&o.week.kw?' KW '+esc(o.week.kw):''}</h2><p>${o.week&&o.week.from?esc(isoLabel(o.week.from))+' bis '+esc(isoLabel(o.week.to)):''}</p></div>`;
+ if(stale)h+=`<p class="stale">Das sind noch die Angebote der letzten Woche. Die neuen kommen Montag früh.</p>`;
+ h+=`<div class="filters" role="group" aria-label="Filter">${F.map(([id,lab])=>`<button type="button" class="chip${offFilter===id?' on':''}" data-act="offFilter" data-f="${id}" aria-pressed="${offFilter===id}">${lab} ${cnt[id]}</button>`).join('')}</div>`;
+ if(offFilter==='match')h+=`<p class="hint">Angebote, die zu deiner Liste oder zu Sachen passen, die du schon gekauft hast.</p>`;
+ for(const g of o.groups){const its=all.filter(x=>x.g===g&&fn(x));if(!its.length)continue;
+  const st=offerState(g);
+  const lab=g.label||(g.from?'Ab '+isoLabel(g.from):'Angebote');
+  h+=`<h3 class="cat">${esc(lab)}${st==='upcoming'?' <span class="tag">kommt noch</span>':''}<span>${its.length}</span></h3><div class="rows">${its.map(offerCard).join('')}</div>`}
+ const up=o.updatedAt?new Date(o.updatedAt):null;
+ h+=`<p class="hint" style="margin-top:14px">${up?'Stand: '+dmy(up)+', '+hm(minsOf(up))+' Uhr. ':''}Quelle: aldi-sued.de. Preise können in der Filiale abweichen, Aktionsware gibt es nur, solange der Vorrat reicht.</p>`+links;
+ el.innerHTML=h}
+function offerCard(x){
+ const it=x.it,u=safeUrl(it.url);const nm=esc(it.name);
+ const meta=[it.size?esc(it.size):'',it.limited?'<span class="tag">begrenzt</span>':'',x.m.length?`<span class="tag acc">passt zu ${esc(x.m.map(k=>(S.items.items[k]||{}).name||k).slice(0,2).join(', '))}</span>`:''].filter(Boolean).join(' ');
+ const oim=imgSrc(it,160);
+ return`<article class="offer${x.m.length?' match':''}">${oim?`<img class="o-img" src="${esc(oim)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="o-main">${it.brand?`<div class="o-brand">${esc(it.brand)}</div>`:''}<div class="o-name">${u?`<a href="${esc(u)}" rel="noopener">${nm}</a>`:nm}</div>${meta?`<div class="o-meta">${meta}</div>`:''}</div><div class="o-side"><div class="o-price">${eur(it.price)}</div>${typeof it.old==='number'?`<div class="o-old">${eur(it.old)}</div>`:''}${it.unit?`<div class="o-unit">${esc(it.unit)}</div>`:''}<button type="button" class="btn sm" data-act="offerAdd" data-g="${S.offers.groups.indexOf(x.g)}" data-i="${x.g.items.indexOf(it)}">+ Liste</button></div></article>`}
+
+/* ---------- Bahn: Fahrplan, Live-Board, Google-Auslastung ---------- */
+const LIVE_FRAME=true;
+const KVB_LIVE='https://auskunft.kvb.koeln/?P=SQ&input=Alter%20Flughafen%20Butzweilerhof&start=1';
+let tramPick=null,tramShow=5,liveAt=0;
+function tramDay(d){const t=S.tram;if(!t||!t.days)return null;const x=t.days[iso(d)];return x&&x.hin&&x.hin.length?x:null}
+function tramPlan(c,d,m,sh,st){
+ if(st.state!=='open'&&st.state!=='before')return null;
+ const day=tramDay(d);if(!day)return null;
+ const ride=(S.tram&&S.tram.ride)||c.tramRide;
+ const from=st.state==='before'?Math.max(m+c.tramTo,st.open-c.tramFrom-ride):m+c.tramTo;
+ const list=day.hin.filter(x=>x>=from).map(dep=>{const arr=dep+ride+c.tramFrom,done=arr+sh;return{dep,leave:dep-c.tramTo,arr,done,status:arr>st.close-3?'late':done>st.close?'tight':'ok'}});
+ const key=iso(d);
+ const picked=tramPick&&tramPick.day===key?list.find(x=>x.dep===tramPick.m)||null:null;
+ const chosen=picked||list.find(x=>x.status==='ok')||list.find(x=>x.status==='tight')||null;
+ const lastOk=[...list].reverse().find(x=>x.status==='ok')||null;
+ return{list,chosen,picked:!!picked,ride,lastOk}}
+function tramBack(d,atStop){
+ const t=S.tram;const today=t&&t.days[iso(d)];if(!today)return null;
+ const nx=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);const tom=t.days[iso(nx)];
+ const all=[...today.rueck,...(tom?tom.rueck.filter(x=>x<300).map(x=>x+1440):[])];
+ return{next:all.filter(x=>x>=atStop).slice(0,3),last:all.length?all[all.length-1]:null}}
+function depRow(p,m,sel){
+ const left=p.dep-m;const cls=p.status==='ok'?'ok':p.status==='tight'?'acc':'';const lab=p.status==='ok'?'passt':p.status==='tight'?'knapp':'zu spät';
+ return`<button type="button" class="dep${sel?' on':''}${p.status==='late'?' late':''}" data-act="tramPick" data-m="${p.dep}" aria-pressed="${sel?'true':'false'}"><span class="dt">${hm(p.dep)}<small>${left<=0.5?'jetzt':'in '+dur(left)}</small></span><span class="dm">Los ${hm(p.leave)}<small>Aldi ${hm(p.arr)}</small></span><span class="tag ${cls}">${lab}</span></button>`}
+function tramCards(c,m,st,tp,d){
+ if(c.mode!=='tram')return{dep:'',back:''};
+ const t=S.tram;let h='',bk='';
+ if(!tp){
+  if(t&&t.to&&iso(d)>t.to)h+=`<p class="stale">Der Fahrplan in der App ist abgelaufen (bis ${esc(isoLabel(t.to))}). ${LIVE_FRAME?'Das Live-Board der KVB funktioniert trotzdem.':'Die Live-Abfahrten der KVB gehen trotzdem über den Link.'}</p>`;
+  return{dep:h,back:''}}
+ const shown=tp.list.slice(0,tramShow);
+ h+=`<div class="card" style="margin-top:12px"><div class="sec-h" style="margin:0 0 6px"><h3 style="margin:0;font-size:18px">Deine nächsten Bahnen</h3><p>Linie ${esc(t.line||'5')}, laut Fahrplan</p></div>`;
+ if(!shown.length)h+=`<p style="margin:6px 0 0">Heute fährt laut Fahrplan keine Bahn mehr los, die du noch erreichst.</p>`;
+ else{
+  h+=`<div class="rows">${shown.map(p=>depRow(p,m,tp.chosen&&p.dep===tp.chosen.dep)).join('')}</div>`;
+  if(tp.list.length>shown.length)h+=`<button type="button" class="btn sm wide" data-act="tramMore" style="margin-top:8px">Spätere Bahnen zeigen</button>`;
+  if(tp.lastOk)h+=`<p class="hint" style="margin-top:8px">Die letzte bequeme Bahn fährt um <strong>${hm(tp.lastOk.dep)}</strong> (Los um ${hm(tp.lastOk.leave)}), danach wird es eng bis Ladenschluss.</p>`}
+ h+=`<p class="hint" style="margin-top:8px">Tippe eine Bahn an, dann rechnet die App mit ihr. Das sind Soll-Zeiten. ${LIVE_FRAME?'Ob eine Bahn später kommt oder ausfällt, siehst du im Live-Board darunter.':'Verspätung und Ausfall zeigt der Live-Link der KVB.'} Fahrplandaten: Open Data des VRS (CC BY 4.0).</p></div>`;
+ if(tp.chosen){
+  const p=tp.chosen;const b=tramBack(d,p.done+c.tramFrom);
+  bk+=`<div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px;font-size:18px">Zurück nach Hause</h3>`;
+  if(b&&b.next.length)bk+=`<dl class="kv">${b.next.map((x,i)=>`<dt>${i?'Danach':'Bahn'} ${hm(x)}</dt><dd>Am Aldi los um ${hm(x-c.tramFrom)}</dd>`).join('')}</dl><p class="hint" style="margin-top:6px">Gerechnet ab Einkaufsende um ${hm(p.done)} plus ${c.tramFrom} Min Fußweg zur Haltestelle${t.rueck&&t.rueck.stop?' '+esc(t.rueck.stop):''}.${b.last!=null?' Letzte Bahn zurück: '+hm(b.last)+'.':''}</p>`;
+  else bk+=`<p style="margin:0">Nach ${hm(p.done)} fährt laut Fahrplan keine Bahn mehr zurück. Dann bleibt der Fußweg.</p>`;
+  bk+=`</div>`}
+ return{dep:h,back:bk}}
+function loadLive(){
+ const f=$('#kvbFrame');if(!f)return;
+ f.src=KVB_LIVE;liveAt=now();
+ const el=$('#liveAt');if(el)el.textContent='Geladen um '+hm(minsOf(new Date()))+' Uhr, lädt sich alle 2 Minuten neu.'}
+function renderLive(){
+ const box=$('#liveBox');if(!box)return;
+ const show=LIVE_FRAME&&cfg().mode==='tram'&&view==='los';
+ box.hidden=!show;if(!show)return;
+ if(!box.dataset.ready){box.dataset.ready='1';
+  box.innerHTML=`<div class="card live"><div class="sec-h" style="margin:0 0 8px"><h3 style="margin:0;font-size:18px">Live von der KVB</h3><button type="button" class="btn ghost sm" data-act="liveReload">Neu laden</button></div><iframe id="kvbFrame" title="Live-Abfahrten Alter Flughafen Butzweilerhof (KVB)" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin"></iframe><p class="hint" id="liveAt" style="margin-top:8px"></p><p class="hint" style="margin-top:4px">Deine Bahn: Linie 5 Richtung Am Butzweilerhof. LIVE heißt Echtzeit mit Verspätung, rot durchgestrichen fällt aus. Die Daten kommen direkt von der KVB.</p></div>`;
+  loadLive()}}
+const gLevel=v=>v<15?1:v<35?2:v<60?3:v<80?4:5;
+function gHours(wd){const h=S.busyG&&S.busyG.hours&&S.busyG.hours[wd];return h&&typeof h==='object'?h:null}
+function gAt(date){const h=gHours(date.getDay());if(!h)return null;const v=h[date.getHours()];return typeof v==='number'?v:null}
+function gSlot(wd,s){const h=gHours(wd);if(!h)return null;let sum=0,n=0;for(let x=Math.floor(s[0]/60);x<Math.ceil(s[1]/60);x++){if(typeof h[x]==='number'){sum+=h[x];n++}}return n?sum/n:null}
+function gCard(c){
+ if(!S.busyG)return'';
+ const cells=[];for(let wd=1;wd<=6;wd++){const h=gHours(wd);if(!h)continue;for(let x=Math.ceil(c.open/60);x<Math.ceil(c.close/60);x++)if(typeof h[x]==='number')cells.push({wd,x,v:h[x]})}
+ if(cells.length<6)return'';
+ const q=[...cells].sort((a,b)=>a.v-b.v||a.wd-b.wd||a.x-b.x).slice(0,3),b=[...cells].sort((x,y)=>y.v-x.v||x.wd-y.wd)[0];
+ const lab=e=>WD[e.wd]+' '+e.x+' bis '+(e.x+1)+' Uhr';
+ return`<div class="card" style="margin-top:10px"><h3 style="margin:0 0 6px;font-size:18px">Laut Google</h3><dl class="kv"><dt>Am ruhigsten</dt><dd>${q.map(e=>esc(lab(e))).join(', ')}</dd><dt>Am vollsten</dt><dd>${esc(lab(b))}</dd></dl><p class="hint" style="margin-top:6px">Typische Auslastung der Filiale aus Google Maps${S.busyG.fetched?' (Stand '+esc(isoLabel(S.busyG.fetched))+')':''}. Das sind Durchschnittswerte, keine Live-Zahlen.</p></div>`}
+
+/* leave view */
+function rLos(){
+ const c=cfg();const d=new Date();const m=minsOf(d)+d.getSeconds()/60;
+ const tr=travelMin(c),sh=shopMin(c),st=storeStatus(d,c);
+ let lead,big,sub,tone='',isTxt=false,latest=null;
+ if(st.state==='open'){latest=st.close-sh-tr;
+  if(m<=latest){lead='Spätestens los um';big=hm(latest);sub=`Noch ${dur(latest-m)}. Dann bist du um ${hm(latest+tr)} da und um ${hm(latest+tr+sh)} fertig. Geschlossen wird um ${hm(st.close)}.`}
+  else if(m+tr<st.close-3){lead='Jetzt aber los! Ankunft um';big=hm(m+tr);tone='acc';sub=`So bist du um ${hm(m+tr)} da und hast noch ${dur(st.close-m-tr)} bis Ladenschluss. Für deine Liste rechnet die App mit ${dur(sh)}.`}
+  else{const nx=storeStatus(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,0,1),c);const nd=nx.state==='closed'?nx.next:new Date(d.getFullYear(),d.getMonth(),d.getDate()+1);
+   lead='Heute wird das zu knapp';isTxt=true;tone='acc';big=nd?(nx.state==='closed'?WD[nd.getDay()]:'Morgen')+' '+hm(c.open):'Geschlossen';
+   sub=`Bis ${hm(st.close)} schaffst du es nicht mehr hin.${nd?` Nächste Öffnung: ${dmy(nd)} um ${hm(c.open)}. Los um ${hm(c.open-tr)}, wenn du zur Öffnung da sein willst.`:''}`}}
+ else if(st.state==='before'){lead='Öffnet heute um';big=hm(st.open);sub=`Los um ${hm(st.open-tr)}, dann bist du pünktlich zur Öffnung da. Spätestens los um ${hm(st.close-sh-tr)}.`}
+ else{lead=st.reason;isTxt=true;big=st.next?WD[st.next.getDay()]+' '+hm(c.open):'Geschlossen';sub=st.next?`Nächste Öffnung: ${dmy(st.next)} um ${hm(c.open)}. Los um ${hm(c.open-tr)}, wenn du zur Öffnung da sein willst.`:''}
+ const md=(d.getMonth()+1)*100+d.getDate();
+ const SPEC={1223:'Morgen ist Heiligabend',1224:'Heute ist Heiligabend',1230:'Morgen ist Silvester',1231:'Heute ist Silvester'};
+ const special=SPEC[md]?`<p class="stale">${SPEC[md]}: Aldi Süd schließt dann früh, in NRW zuletzt um 14:00. Die App rechnet für diesen Tag mit 14:00. Bitte die Zeit an der Filiale prüfen.</p>`:'';
+ const waitPart=latest!=null&&m<latest?latest-m:0;
+ let tl=st.state==='open'&&latest!=null&&m<=latest?`<div class="tl" aria-hidden="true"><span style="flex:${waitPart};background:var(--chip)"></span><span style="flex:${tr};background:var(--brand)"></span><span style="flex:${sh};background:var(--acc)"></span></div><div class="legend"><span><i style="background:var(--chip);box-shadow:inset 0 0 0 1px var(--line)"></i>Zeit bis los: ${dur(waitPart)}</span><span><i style="background:var(--brand)"></i>Weg: ${dur(tr)}</span><span><i style="background:var(--acc)"></i>Einkaufen: ${dur(sh)}</span></div>`:'';
+ let tp=null;if(c.mode==='tram')tp=tramPlan(c,d,m,sh,st);
+ if(tp&&tp.chosen){const p=tp.chosen;const inMin=p.leave-m;
+  lead=tp.picked?'Deine gewählte Bahn':'Nächste passende Bahn';isTxt=false;tone=p.status==='ok'?'':'acc';big=hm(p.dep);
+  sub=`Los um <strong>${hm(p.leave)}</strong> (${inMin<=0.5?'jetzt':'in '+dur(inMin)}). Ankunft am Aldi ${hm(p.arr)}, fertig etwa ${hm(p.done)}${p.status==='tight'?`. Das ist knapp, geschlossen wird um ${hm(st.close)}`:''}. Laut Fahrplan.`;
+  const wait=Math.max(0,p.leave-m);const way=c.tramTo+tp.ride+c.tramFrom;
+  tl=`<div class="tl" aria-hidden="true"><span style="flex:${Math.max(wait,0.01)};background:var(--chip)"></span><span style="flex:${way};background:var(--brand)"></span><span style="flex:${sh};background:var(--acc)"></span></div><div class="legend"><span><i style="background:var(--chip);box-shadow:inset 0 0 0 1px var(--line)"></i>Bis los: ${dur(wait)}</span><span><i style="background:var(--brand)"></i>Weg mit Bahn: ${dur(way)}</span><span><i style="background:var(--acc)"></i>Einkaufen: ${dur(sh)}</span></div>`}
+ const arr=new Date(d.getTime()+(tp&&tp.chosen?tp.chosen.arr-m:tr)*60000);const {sl,g}=busyGrid(c);
+ const cell=arr.getDay()!==0?g[arr.getDay()+'-'+slotIdx(minsOf(arr),sl)]:null;
+ const own=cell?(()=>{const a=Math.round(cell.sum/cell.n);return`<div class="busyline"><span class="dot" style="background:${BUSYC[a-1]}"></span><span>Bei deinen Einkäufen ${WD[arr.getDay()]} um diese Zeit meist: <strong>${BUSY[a-1].toLowerCase()}</strong> (${cell.n}×).</span></div>`})():'';
+ const gv=arr.getDay()!==0?gAt(arr):null;
+ const gLine=gv!=null?`<div class="busyline"><span class="dot" style="background:${BUSYC[gLevel(gv)-1]}"></span><span>Laut Google ${WD[arr.getDay()]} gegen ${hm(minsOf(arr))} meist: <strong>${BUSY[gLevel(gv)-1].toLowerCase()}</strong> (Durchschnitt, nicht live).</span></div>`:'';
+ let quiet='';if(gv!=null){const gh=gHours(arr.getDay());let best=null;for(let x=arr.getHours()+1;x<Math.ceil(st.close/60);x++){if(x*60+sh>st.close)break;if(typeof gh[x]==='number'&&(best==null||gh[x]<best.v))best={x,v:gh[x]}}
+  if(best&&best.v<=gv-15)quiet=`<div class="busyline"><span class="dot" style="background:${BUSYC[gLevel(best.v)-1]}"></span><span>Ruhiger wird es laut Google gegen ${best.x} Uhr (${BUSY[gLevel(best.v)-1].toLowerCase()}).</span></div>`}
+ const busyTxt=(gLine||own)?gLine+own+quiet:`<div class="busyline"><span class="dot" style="background:var(--line)"></span><span>Für diese Uhrzeit gibt es noch keine Erfahrungswerte.</span></div>`;
+ const route=c.mode==='tram'?`<p style="margin:0 0 10px">${esc(c.tramInfo)}</p><dl class="kv"><dt>Zur Haltestelle</dt><dd>${c.tramTo} Min</dd><dt>Warten (Puffer)</dt><dd>bis ${c.tramWait} Min</dd><dt>Fahrt</dt><dd>${c.tramRide} Min</dd><dt>Ab Haltestelle</dt><dd>${c.tramFrom} Min</dd></dl>`:`<dl class="kv"><dt>${c.mode==='bike'?'Mit dem Rad':'Zu Fuß'}</dt><dd>etwa ${travelMin(c)} Min</dd><dt>Einkaufen</dt><dd>${(n=>n?`etwa ${dur(sh)} für ${n} Artikel`:`etwa ${dur(sh)} (Liste ist leer)`)(S.list.items.filter(i=>!i.done).length)}</dd></dl>`;
+ const tc=tramCards(c,m,st,tp,d);
+ $('#losBody').innerHTML=`<h2>Wann muss ich los?</h2>
+ <div class="seg" role="group" aria-label="Unterwegs mit">${[['walk','Zu Fuß'],['tram','Bahn 5'],['bike','Rad']].map(([id,l])=>`<button type="button" data-act="mode" data-m="${id}" aria-pressed="${c.mode===id}">${l}</button>`).join('')}</div>
+ <div class="hero ${tone}"><div class="lead">${esc(lead)}</div><div class="big${isTxt?' txt':''}">${esc(big)}</div><p>${sub}</p>${tl}${busyTxt}</div>${special}
+ ${tc.dep}`;
+ $('#losRest').innerHTML=`${tc.back}
+ <div class="card" style="margin-top:12px">${route}<p class="hint" style="margin-top:10px">Zeiten sind Schätzungen. Unter Einstellungen kannst du sie an deinen echten Weg anpassen.</p></div>
+ <div class="links">${c.mode==='tram'?`<a class="btn" href="https://www.kvb.koeln/qr/${esc(c.kvbStop)}/" rel="noopener">${ICO.ext}Live-Abfahrten an deiner Haltestelle (KVB)</a><a class="btn" href="${esc(mapsDir(c,'transit'))}" rel="noopener">${ICO.ext}Route mit Bahn (Google Maps)</a>`:''}<a class="btn" href="${esc(mapsDir(c,c.mode==='bike'?'bicycling':'walking'))}" rel="noopener">${ICO.ext}Route ${c.mode==='bike'?'mit dem Rad':'zu Fuß'}</a><a class="btn" href="${esc(mapsPlace(c))}" rel="noopener">${ICO.ext}Wie voll ist es gerade? (Google Maps)</a></div>
+ <p class="hint" style="margin-top:8px">Google Maps zeigt bei der Filiale an, wie viel gerade los ist, sofern Google dafür genug Daten hat.</p>`;renderLive()}
+
+/* history view */
+function rVerlauf(){
+ const c=cfg();const {sl,g}=busyGrid(c);const rated=S.trips.trips.filter(t=>t.busy).length;
+ let h=`<h2>Wann ist es voll?</h2><p class="hint">${S.busyG?'Grundlage ist die typische Auslastung laut Google. ':''}Nach jedem Einkauf tippst du an, wie voll es war, dann lernt die App deinen Aldi genauer kennen.</p>`;
+ h+=`<div class="card" style="margin-top:12px"><div class="hm" style="grid-template-columns:28px repeat(${sl.length},minmax(0,1fr))"><span></span>${sl.map(s=>`<span class="h">${Math.floor(s[0]/60)}</span>`).join('')}`;
+ for(let wd=1;wd<=6;wd++){h+=`<span class="d">${WD[wd]}</span>`;for(let k=0;k<sl.length;k++){const e=g[wd+'-'+k];if(e){const a=Math.round(e.sum/e.n);h+=`<span class="c" style="background:${BUSYC[a-1]};color:${BUSYT[a-1]}" title="${WD[wd]} ab ${Math.floor(sl[k][0]/60)} Uhr: ${BUSY[a-1]}, ${e.n}×">${e.n}</span>`}else{const gv=gSlot(wd,sl[k]);if(gv==null)h+=`<span class="c" aria-hidden="true"></span>`;else{const a=gLevel(gv);h+=`<span class="c" style="background:${BUSYC[a-1]};color:${BUSYT[a-1]};opacity:.5" title="${WD[wd]} ab ${Math.floor(sl[k][0]/60)} Uhr laut Google: ${BUSY[a-1]}"></span>`}}}}
+ h+=`</div><div class="legend" style="margin-top:12px">${BUSY.map((b,k)=>`<span><i style="background:${BUSYC[k]}"></i>${b}</span>`).join('')}</div><p class="hint" style="margin-top:8px">Spalten: Uhrzeit ab. Zahl im Feld: so oft warst du da.${S.busyG?' Blasse Felder: typische Auslastung laut Google.':''}</p></div>`;
+ if(rated>=3){const cells=Object.entries(g).map(([k,e])=>({k,a:e.sum/e.n,n:e.n}));cells.sort((x,y)=>x.a-y.a||y.n-x.n);const lab=x=>{const [wd,i]=x.k.split('-').map(Number);return WD[wd]+' ab '+Math.floor(sl[i][0]/60)+' Uhr'};const q=cells[0],b=cells[cells.length-1];
+  h+=`<div class="card" style="margin-top:10px"><dl class="kv"><dt>Am ruhigsten</dt><dd>${esc(lab(q))} (${BUSY[Math.round(q.a)-1].toLowerCase()})</dd>${b!==q&&b.a>q.a?`<dt>Am vollsten</dt><dd>${esc(lab(b))} (${BUSY[Math.round(b.a)-1].toLowerCase()})</dd>`:''}</dl></div>`}
+ else h+=`<p class="note" style="margin-top:10px">Nach ${3-rated} weiteren bewerteten Einkäufen zeigt die App hier deine ruhigsten Zeiten.</p>`;
+ h+=gCard(c);
+ h+=`<div class="sec-h"><h2>Alte Einkaufslisten</h2><p>${S.trips.trips.length?S.trips.trips.length+' Einkäufe':''}</p></div>`;
+ const trips=[...S.trips.trips].reverse().slice(0,60);
+ if(!trips.length)h+=`<div class="empty"><strong>Noch keine Einkäufe gespeichert.</strong>Wenn du einen Einkauf abschließt, landet die Liste hier.</div>`;
+ else h+=`<div class="rows">${trips.map(t=>{const d=new Date(t.t);return`<details class="trip"><summary><span class="td">${dmy(d)}, ${hm(minsOf(d))} Uhr<small>${t.items.length} Artikel</small></span>${t.busy?`<span class="bz" style="background:${BUSYC[t.busy-1]};color:${BUSYT[t.busy-1]}">${BUSY[t.busy-1]}</span>`:''}</summary><ul>${t.items.map(x=>`<li>${x.q>1?x.q+'× ':''}${esc(x.n)}</li>`).join('')}</ul><button type="button" class="btn sm" data-act="again" data-t="${t.t}">Alles nochmal auf die Liste</button></details>`}).join('')}</div>`;
+ $('#histBody').innerHTML=h}
+
+/* ---------- sheets ---------- */
+let ctx=null;
+function openSheet(html,c){ctx=c||{};const f=$('#sheet');f.innerHTML=html;$('#sheetWrap').hidden=false;f.scrollTop=0;document.body.style.overflow='hidden';const first=f.querySelector('input:not([type=radio]):not([type=checkbox]),select');if(first&&ctx.focus)first.focus()}
+function closeSheet(){$('#sheetWrap').hidden=true;$('#sheet').innerHTML='';document.body.style.overflow='';ctx=null}
+function factsHtml(key){
+ const s=stats(key);const o=bestOffer(key);const f=[];
+ if(s&&s.n)f.push(`<p>Zuletzt gekauft: <strong>${dmy(new Date(s.last))}</strong> (${rel(s.since)}), insgesamt ${s.it.buys.length}×</p>`);
+ if(s&&s.med)f.push(`<p>Dein Rhythmus aus dem Verlauf: etwa ${every(s.med)}</p>`);
+ if(o)f.push(`<p>Im Angebot: <strong>${esc([o.it.brand,o.it.name].filter(Boolean).join(' '))}</strong>${esc(sizeSfx(o.it))}, ${eur(o.it.price)}${o.upcoming?' ab '+esc(isoLabel(o.g.from)):''}</p>`);
+ const pp=pinned(key);
+ if(pp){const u=safeUrl(pp.url);f.push(`<p>Dein Produkt: ${u?`<a href="${esc(u)}" rel="noopener">${esc([pp.brand,pp.name].filter(Boolean).join(' '))}</a>`:esc([pp.brand,pp.name].filter(Boolean).join(' '))}${esc(sizeSfx(pp))}: <strong>${eur(pp.price)}</strong></p>`)}
+ const nm=(S.items.items[key]||{}).name||key;
+ f.push(`<p><a href="https://www.google.com/search?q=${encodeURIComponent('site:aldi-sued.de/produkt '+nm)}" rel="noopener">Preis bei aldi-sued.de suchen</a></p>`);
+ return f.join('')}
+function altRow(x,key,cur){
+ const p=x.p;const im=imgSrc(p,160);const up=p.unit?esc(p.unit):'';
+ const body=`<span class="ai">${im?`<img src="${esc(im)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:PH}</span><span class="at"><b>${esc(prodName(p))}</b>${x.src==='offer'?' <span class="tag acc">Angebot</span>':''}<small>${eur(p.price)}${up?', '+up:''}</small></span>`;
+ return x.src==='sortiment'&&p.id!==cur?`<button type="button" class="alt" data-act="pinProd" data-key="${esc(key)}" data-pid="${esc(p.id)}">${body}<span class="tag">Wählen</span></button>`:`<div class="alt">${body}</div>`}
+function openProduct(key){
+ const it=S.items.items[key];const pf=priceFor({key});if(!pf||!pf.p)return;
+ const p=pf.p,nm=it?it.name:key,big=imgSrc(p,600),u=safeUrl(p.url);
+ const why=pf.pick==='pin'?'Das Produkt, das du für „'+nm+'“ festgelegt hast.':pf.pick==='cheap'?(pf.ch&&pf.ch.src==='offer'?'Das günstigste Angebot zu „'+nm+'“.':'Das günstigste Produkt zu „'+nm+'“'+(pf.ch&&ranked(key).length>1?' (von '+ranked(key).length+' Treffern).':'.')):'Passendes Angebot, das noch nicht gilt.';
+ const cur=it&&it.pid||'';const alts=ranked(key).filter(x=>x.p!==p).slice(0,5);
+ openSheet(`<h2>${esc(nm)}</h2>
+ ${big?`<img class="pbig" src="${esc(big)}" alt="${esc(prodName(p))}" referrerpolicy="no-referrer">`:`<div class="pbig none">${PH}</div>`}
+ <p class="pname"><strong>${esc(prodName(p))}</strong></p>
+ <p class="pprice"><span>${eur(p.price)}</span>${typeof p.old==='number'?` <s>${eur(p.old)}</s>`:''}${p.unit?` <small>${esc(p.unit)}</small>`:''}</p>
+ <p class="hint">${esc(why)}</p>
+ ${alts.length?`<h3 class="cat" style="margin:16px 2px 4px">Weitere Treffer<span>${alts.length}</span></h3><div class="alts">${alts.map(x=>altRow(x,key,cur)).join('')}</div>`:''}
+ <div class="sheet-actions">${u?`<a class="btn" href="${esc(u)}" rel="noopener">${ICO.ext}Bei Aldi ansehen</a>`:''}${cur?`<button type="button" class="btn" data-act="pinProd" data-key="${esc(key)}" data-pid="">Wieder automatisch</button>`:''}<button type="button" class="btn primary" data-act="close">Schließen</button></div>`,{type:'prod',key})}
+function openEdit(id,key){
+ const li=id?S.list.items.find(i=>i.id===id):null;if(id&&!li)return;
+ key=li?li.key:key;const it=S.items.items[key];if(!li&&!it)return;
+ const base=it||{name:li.name,cat:li.cat,every:0,mute:false,buys:[]};const st=stats(key);
+ const auto=st&&st.med?'Automatisch ('+every(st.med)+')':'Automatisch (noch unbekannt)';
+ openSheet(`<h2>${li?'Artikel bearbeiten':esc(base.name)}</h2>
+ <label class="fld"><span>Name</span><input name="name" value="${esc(li?li.name:base.name)}" maxlength="80" required></label>
+ ${li?`<div class="fld"><span>Menge</span><div class="stepper"><button type="button" data-act="qty" data-d="-1" aria-label="weniger">−</button><output id="qtyOut">${li.qty}</output><button type="button" data-act="qty" data-d="1" aria-label="mehr">+</button></div></div><label class="fld"><span>Notiz</span><input name="note" value="${esc(li.note)}" maxlength="140" placeholder="z. B. die große Packung"></label>`:''}
+ <label class="fld"><span>Gang</span><select name="cat">${CATS.map(([c,n])=>`<option value="${c}"${c===(li?li.cat:base.cat)?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
+ <label class="fld"><span>Wie oft kaufst du das?</span><select name="every"><option value="0">${esc(auto)}</option>${EVERY.map(v=>`<option value="${v}"${base.every===v?' selected':''}>${every(v)}</option>`).join('')}</select></label>
+ <label class="check"><input type="checkbox" name="remind"${base.mute?'':' checked'}><span>Erinnern, wenn es wieder fällig ist</span></label>
+ ${(()=>{const ms=sortMatches(key);if(!ms.length)return'';const cur=base.pid||'';return`<label class="fld"><span>Dein Produkt bei Aldi (für den Preis)</span><select name="pid"><option value="">Keins festgelegt</option>${ms.map(p=>`<option value="${esc(p.id)}"${p.id===cur?' selected':''}>${esc([p.brand,p.name].filter(Boolean).join(' '))}${esc(sizeSfx(p))}: ${eur(p.price)}</option>`).join('')}</select></label>`})()}
+ <div class="facts">${factsHtml(key)}</div>
+ <div class="sheet-actions">${li?`<button type="button" class="btn danger" data-act="remove" data-id="${esc(li.id)}">Von der Liste nehmen</button>`:`<button type="button" class="btn" data-act="boughtToday" data-key="${esc(key)}">Heute gekauft</button>${S.list.items.some(i=>i.key===key&&!i.done)?'':`<button type="button" class="btn" data-act="addKey" data-key="${esc(key)}" data-close="1">Auf die Liste</button>`}`}<button type="submit" class="btn primary">Speichern</button></div>
+ ${li?'':`<div class="sheet-actions"><button type="button" class="btn ghost danger" data-act="forget" data-key="${esc(key)}">Artikel vergessen</button></div>`}`,{type:'edit',id,key,qty:li?li.qty:1})}
+function saveEdit(f){
+ const name=parseEntry(f.name.value).name;const nk=keyOf(name);if(!nk){f.name.focus();return}
+ const cat=f.cat.value,ev=+f.every.value||0,mute=!f.remind.checked;const ok=ctx.key;const pid=f.pid?f.pid.value:undefined;
+ if(ctx.id){const li=S.list.items.find(i=>i.id===ctx.id);if(!li)return closeSheet();
+  Object.assign(li,{name,key:nk,cat,qty:ctx.qty,note:f.note.value.trim().slice(0,140)});
+  if(nk!==ok){const old=S.items.items[ok];if(old&&!old.buys.length&&!S.list.items.some(i=>i.key===ok))delete S.items.items[ok]}
+  const it=ensureCat(nk,name,cat);Object.assign(it,{name,cat,every:ev,mute});if(pid!==undefined)it.pid=pid}
+ else{let it=S.items.items[ok];if(!it)return closeSheet();
+  if(nk!==ok){const t=S.items.items[nk];it={...(t||{}),...it,buys:[...((t&&t.buys)||[]),...it.buys].sort((a,b)=>a-b).slice(-15)};S.items.items[nk]=it;delete S.items.items[ok];for(const li of S.list.items)if(li.key===ok){li.key=nk;li.name=name}}
+  Object.assign(it,{name,cat,every:ev,mute});if(pid!==undefined)it.pid=pid;
+  for(const li of S.list.items)if(li.key===nk){li.cat=cat;li.name=name}}
+ save('items');save('list');closeSheet();render()}
+function openFinish(){
+ const n=S.list.items.filter(i=>i.done).length;
+ openSheet(`<h2>Einkauf abschließen</h2><p class="sub">${n} ${n===1?'Artikel wird':'Artikel werden'} als gekauft gespeichert und von der Liste genommen.</p>
+ <fieldset class="fs"><legend>Wann warst du im Laden?</legend><div class="opts">${[[0,'Gerade eben'],[30,'Vor 30 Min'],[60,'Vor 1 Std'],[120,'Vor 2 Std']].map(([v,l],k)=>`<label><input type="radio" name="when" value="${v}"${k?'':' checked'}><span>${l}</span></label>`).join('')}</div></fieldset>
+ <fieldset class="fs"><legend>Wie voll war es?</legend><div class="opts">${BUSY.map((b,k)=>`<label><input type="radio" name="busy" value="${k+1}"><span><i class="dot" style="background:${BUSYC[k]};margin-right:8px;width:12px;height:12px"></i>${b}</span></label>`).join('')}</div></fieldset>
+ <div class="sheet-actions"><button type="button" class="btn" data-act="close">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div>`,{type:'finish'})}
+function openSettings(){
+ const c=cfg();const aisle=[...c.aisle];
+ const num=(n,l,v,step=1)=>`<label class="fld"><span>${l}</span><input name="${n}" type="number" inputmode="decimal" min="0" max="180" step="${step}" value="${v}"></label>`;
+ openSheet(`<h2>Einstellungen</h2>
+ <h3 class="sh">Filiale</h3>
+ <label class="fld"><span>Name</span><input name="sname" value="${esc(c.store.name)}" maxlength="60"></label>
+ <label class="fld"><span>Adresse</span><input name="saddr" value="${esc(c.store.address)}" maxlength="120"></label>
+ <div class="two"><label class="fld"><span>Öffnet (Mo bis Sa)</span><input type="time" name="open" value="${hm(c.open)}"></label><label class="fld"><span>Schließt</span><input type="time" name="close" value="${hm(c.close)}"></label></div>
+ <label class="fld"><span>Deine Adresse (Start für die Route)</span><input name="home" value="${esc(c.home)}" maxlength="120" placeholder="Straße Nr., PLZ Ort"></label>
+ <h3 class="sh">Wege in Minuten</h3>
+ <div class="grid3">${num('walk','Zu Fuß',c.walk)}${num('bike','Mit dem Rad',c.bike)}${num('tramTo','Zur Haltestelle',c.tramTo)}${num('tramWait','Warten auf die Bahn',c.tramWait)}${num('tramRide','Fahrt',c.tramRide)}${num('tramFrom','Haltestelle bis Laden',c.tramFrom)}</div>
+ <label class="fld"><span>Hinweis zur Bahn</span><input name="tramInfo" value="${esc(c.tramInfo)}" maxlength="200"></label>
+ <h3 class="sh">Einkaufsdauer in Minuten</h3>
+ <div class="two">${num('shopBase','Grundzeit',c.shopBase)}${num('shopPer','Pro Artikel',c.shopPer,0.5)}</div>
+ <h3 class="sh">Gänge</h3>
+ <label class="check"><input type="checkbox" name="sortAisle"${c.sortAisle?' checked':''}><span>Liste nach Gängen sortieren</span></label>
+ <p class="hint">Stell die Reihenfolge so ein, wie du durch deine Filiale läufst.</p>
+ <ol class="aisle" id="aisleList"></ol>
+ <h3 class="sh">Sicherung</h3>
+ <p class="hint">Deine Liste liegt nur auf diesem iPhone. Zieh ab und zu eine Kopie, zum Beispiel in die Notizen. Mit „Daten einfügen“ übernimmst du auch eine Kopie aus der Claude-Version.</p>
+ <div class="row-btns" style="margin-top:8px"><button type="button" class="btn sm" data-act="backup">Daten kopieren</button><button type="button" class="btn sm" data-act="restoreOpen">Daten einfügen</button></div>
+ <div id="restoreBox"></div>
+ <div class="sheet-actions"><button type="button" class="btn" data-act="close">Abbrechen</button><button type="submit" class="btn primary">Speichern</button></div>`,{type:'settings',aisle});
+ drawAisle()}
+function drawAisle(){const a=ctx.aisle;$('#aisleList').innerHTML=a.map((id,k)=>`<li><span>${esc(CATN[id])}</span><span class="mv"><button type="button" data-act="aisleMv" data-k="${k}" data-d="-1" aria-label="${esc(CATN[id])} nach oben"${k?'':' disabled'}>${ICO.up}</button><button type="button" data-act="aisleMv" data-k="${k}" data-d="1" aria-label="${esc(CATN[id])} nach unten"${k<a.length-1?'':' disabled'}>${ICO.down}</button></span></li>`).join('')}
+function saveSettings(f){
+ const t=v=>{const m=/^(\d{1,2}):(\d{2})/.exec(v||'');return m?+m[1]*60+ +m[2]:null};
+ const n=(k,def)=>{const v=parseFloat(String(f[k].value).replace(',','.'));return isFinite(v)&&v>=0&&v<=180?v:def};
+ const c=cfg();const op=t(f.open.value),cl=t(f.close.value);
+ if(op==null||cl==null||cl<=op){toast('Bitte gültige Öffnungszeiten eintragen.');return}
+ S.settings={...S.settings,store:{...c.store,name:f.sname.value.trim()||DEF.store.name,address:f.saddr.value.trim()||DEF.store.address,placeId:f.saddr.value.trim()===c.store.address?c.store.placeId:''},
+  home:f.home.value.trim(),open:op,close:cl,walk:n('walk',c.walk),bike:n('bike',c.bike),tramTo:n('tramTo',c.tramTo),tramWait:n('tramWait',c.tramWait),tramRide:n('tramRide',c.tramRide),tramFrom:n('tramFrom',c.tramFrom),
+  tramInfo:f.tramInfo.value.trim(),shopBase:n('shopBase',c.shopBase),shopPer:n('shopPer',c.shopPer),sortAisle:f.sortAisle.checked,aisle:[...ctx.aisle],mode:c.mode};
+ save('settings');closeSheet();render();toast('Einstellungen gespeichert.')}
+
+/* ---------- toast ---------- */
+let toastT=null;
+function toast(msg,undo){const el=$('#toast');el.innerHTML='';const s=document.createElement('span');s.textContent=msg;el.appendChild(s);
+ if(undo){const b=document.createElement('button');b.type='button';b.textContent='Rückgängig';b.onclick=()=>{undo();el.innerHTML=''};el.appendChild(b)}
+ clearTimeout(toastT);toastT=setTimeout(()=>{el.innerHTML=''},undo?6000:3200)}
+
+/* ---------- events ---------- */
+window.addEventListener('hashchange',route);
+function splitEntries(t){return String(t||'').split(/\r?\n|;|,\s+|\s+[•·]\s+/).map(s=>s.replace(/^\s*(?:[-–•*·]+|\d+[.)])\s*/,'').trim()).filter(Boolean)}
+function addMany(parts){let n=0;for(const p of parts){const x=parseEntry(p);if(x.name&&addItem(x.name.slice(0,80),x.qty))n++}return n}
+$('#addForm').addEventListener('submit',e=>{e.preventDefault();const inp=$('#addInput');const parts=splitEntries(inp.value);if(!parts.length)return;
+ if(parts.length>1){const n=addMany(parts);inp.value='';toast(n+' Artikel hinzugefügt.');renderSuggest();return}
+ const p=parseEntry(parts[0]);if(!p.name)return;if(addItem(p.name.slice(0,80),p.qty))inp.value='';else inp.select();renderSuggest()});
+$('#addInput').addEventListener('paste',e=>{const t=e.clipboardData?e.clipboardData.getData('text'):'';const parts=splitEntries(t);if(parts.length<2)return;e.preventDefault();const n=addMany(parts);toast(n+' Artikel hinzugefügt.');renderSuggest()});
+$('#addInput').addEventListener('input',renderSuggest);
+$('#addInput').addEventListener('focus',renderSuggest);
+$('#addInput').addEventListener('blur',()=>setTimeout(renderSuggest,150));
+$('#suggest').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('#catQ').addEventListener('input',rCatalog);
+$('#sheet').addEventListener('submit',e=>{e.preventDefault();const f=e.currentTarget;if(!ctx)return;
+ if(ctx.type==='edit')saveEdit(f);
+ else if(ctx.type==='finish'){const w=+((f.querySelector('input[name=when]:checked')||{}).value||0);const b=f.querySelector('input[name=busy]:checked');finishTrip(w,b?+b.value:null);closeSheet()}
+ else if(ctx.type==='settings')saveSettings(f)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheetWrap').hidden)closeSheet()});
+document.addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='IMG')return;
+ if(t.classList.contains('o-img'))t.remove();
+ else if(t.classList.contains('pbig'))t.outerHTML=`<div class="pbig none">${PH}</div>`;
+ else if(t.parentNode&&t.parentNode.tagName!=='ARTICLE'){t.insertAdjacentHTML('afterend',PH);t.remove()}},true);
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act;
+ const find=id=>S.list.items.find(i=>i.id===id);
+ if(a==='toggle'){const i=find(t.dataset.id);if(!i)return;i.done=!i.done;save('list');render()}
+ else if(a==='edit')openEdit(t.dataset.id);
+ else if(a==='editKey')openEdit(null,t.dataset.key);
+ else if(a==='addKey'){const it=S.items.items[t.dataset.key];if(it)addItem(it.name,1,'',view==='liste'&&!t.dataset.close);if(t.dataset.close)closeSheet();renderSuggest()}
+ else if(a==='remove'){const idx=S.list.items.findIndex(i=>i.id===t.dataset.id);if(idx<0)return;const [r]=S.list.items.splice(idx,1);save('list');closeSheet();render();toast(r.name+' entfernt.',()=>{S.list.items.splice(Math.min(idx,S.list.items.length),0,r);save('list');render()})}
+ else if(a==='qty'){if(!ctx)return;ctx.qty=Math.max(1,Math.min(99,ctx.qty+ +t.dataset.d));$('#qtyOut').textContent=ctx.qty}
+ else if(a==='finish'){if(S.list.items.some(i=>i.done))openFinish()}
+ else if(a==='uncheck'){for(const i of S.list.items)i.done=false;save('list');render()}
+ else if(a==='close')closeSheet();
+ else if(a==='settings')openSettings();
+ else if(a==='snooze'){const k=t.dataset.key;const it=S.items.items[k];const s=stats(k);if(!it||!s)return;const days=Math.max(3,Math.round((s.interval||7)*0.35));const prev=it.snooze;it.snooze=now()+days*DAY;save('items');render();toast(`Okay, ich frage in ${days} Tagen wieder.`,()=>{it.snooze=prev;save('items');render()})}
+ else if(a==='boughtToday'){const k=t.dataset.key;const it=S.items.items[k];if(!it)return;recordBuy(k,it.name,it.cat,now());S.trips.trips=[...S.trips.trips,{t:now(),busy:null,items:[{n:it.name,q:1}]}].slice(-200);save('items');save('trips');closeSheet();render();toast(it.name+' als gekauft gespeichert.')}
+ else if(a==='forget'){const k=t.dataset.key;if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Wirklich vergessen? Nochmal tippen';return}const it=S.items.items[k];delete S.items.items[k];save('items');closeSheet();render();toast((it?it.name:'Artikel')+' vergessen.',()=>{S.items.items[k]=it;save('items');render()})}
+ else if(a==='offFilter'){offFilter=t.dataset.f;rAngebote()}
+ else if(a==='offerAdd'){const g=S.offers&&S.offers.groups[+t.dataset.g];const it=g&&g.items[+t.dataset.i];if(!it)return;const nm=(it.generic&&String(it.generic).trim())||it.name;const st=offerState(g);
+  addItem(parseEntry(nm).name,1,`Angebot: ${[it.brand,it.name].filter(Boolean).join(' ')}, ${eur(it.price)}${st==='upcoming'&&g.from?' ab '+isoLabel(g.from):''}`,false)}
+ else if(a==='tramPick'){const dep=+t.dataset.m,key=iso(new Date());tramPick=tramPick&&tramPick.m===dep&&tramPick.day===key?null:{day:key,m:dep};rLos()}
+ else if(a==='prod')openProduct(t.dataset.key);
+ else if(a==='pinProd'){const k=t.dataset.key;const it=S.items.items[k];if(!it)return;it.pid=t.dataset.pid||'';save('items');render();openProduct(k);toast(it.pid?'Festgelegt: dieses Produkt gilt jetzt für '+it.name+'.':it.name+': die App nimmt wieder das günstigste.')}
+ else if(a==='tramMore'){tramShow+=6;rLos()}
+ else if(a==='liveReload'){loadLive()}
+ else if(a==='mode'){S.settings={...S.settings,mode:t.dataset.m};save('settings');rLos()}
+ else if(a==='again'){const tr=S.trips.trips.find(x=>String(x.t)===t.dataset.t);if(!tr)return;let n=0;const onl=new Set(S.list.items.filter(i=>!i.done).map(i=>i.key));
+  for(const x of tr.items){const k=keyOf(x.n);if(!k||onl.has(k))continue;const ci=ensureCat(k,x.n);S.list.items.push({id:rid(),name:ci.name,key:k,qty:x.q,note:'',cat:ci.cat,done:false,addedAt:now()});onl.add(k);n++}
+  save('list');render();toast(n?`${n} Artikel auf die Liste gesetzt.`:'Steht schon alles auf der Liste.')}
+ else if(a==='aisleMv'){const k=+t.dataset.k,d=+t.dataset.d,arr=ctx.aisle;const j=k+d;if(j<0||j>=arr.length)return;[arr[k],arr[j]]=[arr[j],arr[k]];drawAisle();const b=$(`#aisleList [data-k="${j}"][data-d="${d}"]`)||$(`#aisleList [data-k="${j}"]`);if(b)b.focus()}
+ else if(a==='backup'){const data=JSON.stringify({app:'einkauf',v:1,list:S.list,items:S.items,trips:S.trips,settings:S.settings});
+  const show=()=>{$('#restoreBox').innerHTML=`<label class="fld"><span>Kopie deiner Daten (markieren und kopieren)</span><textarea readonly></textarea></label>`;const ta=$('#restoreBox textarea');ta.value=data;ta.focus();ta.select()};
+  try{navigator.clipboard.writeText(data).then(()=>toast('Daten in die Zwischenablage kopiert.'),show)}catch(err){show()}}
+ else if(a==='restoreOpen'){$('#restoreBox').innerHTML=`<label class="fld"><span>Kopie hier einfügen</span><textarea id="restoreTa" placeholder="{&quot;app&quot;:&quot;einkauf&quot;, ...}"></textarea></label><button type="button" class="btn sm danger" data-act="restoreDo">Ersetzen durch diese Kopie</button>`}
+ else if(a==='restoreDo'){let d;try{d=JSON.parse($('#restoreTa').value)}catch(err){toast('Das ist keine gültige Kopie.');return}
+  if(!d||d.app!=='einkauf'){toast('Das ist keine Kopie aus dieser App.');return}
+  if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Sicher? Aktuelle Daten werden ersetzt. Nochmal tippen';return}
+  for(const n of MINE){S[n]=norm(n,d[n]);save(n)}closeSheet();render();toast('Daten wiederhergestellt.')}
+});
+setInterval(()=>{renderHeader();if(view==='los'&&$('#sheetWrap').hidden)rLos()},30000);
+setInterval(()=>{if(LIVE_FRAME&&!document.hidden&&view==='los'&&cfg().mode==='tram'&&now()-liveAt>120e3)loadLive()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE_FRAME&&view==='los'&&cfg().mode==='tram'&&now()-liveAt>30e3)loadLive()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(now()-lastFetch>3600e3)loadData();else render()});
+init();
+}
+</script>
+</body>
+</html>

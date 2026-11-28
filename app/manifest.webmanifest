@@ -1,0 +1,17 @@
+{
+  "name": "Einkauf",
+  "short_name": "Einkauf",
+  "description": "Einkaufsliste mit Aldi-Angeboten, Erinnerungen und Losgeh-Zeit",
+  "lang": "de",
+  "start_url": "./#liste",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d4b4f",
+  "theme_color": "#0d4b4f",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
