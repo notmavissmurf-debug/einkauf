@@ -593,14 +593,14 @@ const COMMON=['Milch','Butter','Eier','Brot','Toastbrot','Brötchen','Käse','Jo
 const vocCache={s:null,v:null};
 function vocab(){
  if(vocCache.s===S.sortiment&&vocCache.v)return vocCache.v;
- const m=new Map();
+ const m=new Map();const sc=new Map();
  const put=(name,w)=>{name=String(name||'').trim();const k=keyOf(name);if(k.length<2)return;const e=m.get(k);if(e)e.w+=w;else m.set(k,{name,key:k,w})};
  for(const w of COMMON)put(w,3);
  if(S.sortiment)for(const p of S.sortiment.products){
   if(p.generic)put(p.generic,2);
-  const b=String(p.brand||'').trim();if(b.length>=3&&!/^(bio|eigenmarke)$/i.test(b))put(b.toLowerCase().replace(/(^|\s|-)\S/g,c=>c.toUpperCase()),0.2);
-  const stem=String(p.name||'').split(/[\d,(]|\s+(?:g|kg|ml|l)\b/)[0].trim().split(/\s+/).slice(0,3).join(' ');
-  if(stem.length>=3)put(stem,0.5)}
+  const stem=String(p.name||'').split(/[\d,(]|\s+(?:g|kg|ml|l)\b/)[0].trim().split(/\s+/).slice(0,2).join(' ');
+  if(stem.length>=3&&/^[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß\- ]*$/.test(stem))sc.set(stem,(sc.get(stem)||0)+1)}
+ for(const [t,n] of sc)if(n>=2)put(t,0.5*n);
  const v=[...m.values()];vocCache.s=S.sortiment;vocCache.v=v;return v}
 function vocabMatches(q,have,max){
  if(max<=0)return[];
