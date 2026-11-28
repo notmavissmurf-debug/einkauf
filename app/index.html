@@ -107,9 +107,8 @@ main{max-width:720px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-lef
 .is-done .nm .ed{display:none}
 
 /* Gänge als gestapelte Farbkarten */
-.grp{position:relative;border-radius:28px;padding:18px 8px 40px;color:var(--dark)}
-.grp+.grp{margin-top:-26px}
-.grp:last-of-type{padding-bottom:10px}
+.grp{position:relative;border-radius:28px;padding:18px 8px 10px;color:var(--dark)}
+.grp+.grp{margin-top:10px}
 .grp .cat{margin:0 10px 8px;color:var(--dark);font-size:24px}
 .grp .cat span{background:var(--dark);color:var(--ink)}
 .grp .rows{background:none;border-radius:0;overflow:visible}
@@ -491,7 +490,7 @@ function norm(n,d){
 
 /* ---------- storage (nur auf diesem Gerät) ---------- */
 const LS='einkauf.v1.';
-const APPV='v14';
+const APPV='v15';
 function lsSet(n){try{localStorage.setItem(LS+n,JSON.stringify(S[n]))}catch(e){toast('Speichern auf dem Gerät hat nicht geklappt.')}}
 for(const n of Object.keys(S)){try{const v=localStorage.getItem(LS+n);if(v)S[n]=norm(n,JSON.parse(v))}catch(e){}}
 const MINE=['list','items','trips','settings'];
