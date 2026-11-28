@@ -126,6 +126,11 @@ main{max-width:720px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-lef
 .o-brand{font-size:13px;color:var(--mut);font-weight:700}
 .o-name{font-weight:700;font-size:16px;overflow-wrap:anywhere}
 .o-name a{color:inherit;text-decoration:none}
+.o-link{background:none;border:0;padding:0;margin:0;font:inherit;font-weight:700;color:inherit;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.o-img.ph{display:flex;align-items:center;justify-content:center;color:var(--mut,#8a8f98);cursor:pointer}
+.o-img.ph svg{width:28px;height:28px}
+img.o-img{cursor:pointer}
+.alt.cur{background:var(--accs);border-radius:12px}
 .o-meta{font-size:13px;color:var(--mut);margin-top:2px}
 .o-meta .tag{margin-right:4px}
 .o-side{flex:none;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
@@ -398,13 +403,15 @@ function save(n){lsSet(n)}
 async function loadData(){
  lastFetch=now();
  for(const [n,file] of [['offers','offers.json'],['sortiment','sortiment.json'],['tram','tram.json'],['busyG','busy.json']]){
-  try{const r=await fetch(file+'?t='+now(),{cache:'no-store'});if(!r.ok)continue;const d=await r.json();S[n]=norm(n,d);lsSet(n)}catch(e){}}
+  try{const r=await fetch(file+'?t='+now(),{cache:'no-store'});if(!r.ok)continue;const d=await r.json();
+  if(n==='sortiment'){try{const rx=await fetch('sortiment-extra.json?t='+now(),{cache:'no-store'});if(rx.ok){const dx=await rx.json();if(dx&&Array.isArray(dx.products)){const have=new Set((Array.isArray(d.products)?d.products:[]).map(p=>String(p.id)));d.products=[...(Array.isArray(d.products)?d.products:[]),...dx.products.filter(p=>p&&!have.has(String(p.id)))]}}}catch(e){}}
+  S[n]=norm(n,d);lsSet(n)}catch(e){}}
  render()}
 async function init(){
  route();
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  loadData();
- if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+ if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}});navigator.serviceWorker.register('sw.js').catch(()=>{})}}
 function note(t){const el=$('#note');el.textContent=t;el.hidden=!t}
 
 /* ---------- logic ---------- */
@@ -426,7 +433,7 @@ function dueList(){
 const stem=w=>w.length>4?w.replace(/(en|n|e|s)$/,''):w;
 const owCache=new WeakMap();
 function offerWords(o){let w=owCache.get(o);if(!w){w=new Set([...keyOf((o.name||'')+' '+(o.generic||'')).split(' '),...(Array.isArray(o.tags)?o.tags:[]).flatMap(t=>[keyOf(t),...keyOf(t).split(' ')])].filter(Boolean).map(stem));owCache.set(o,w)}return w}
-const SYN=[['toilettenpapier','klopapier','wc papier','klorolle','klorollen'],['hackfleisch','hack','gehacktes'],['haehnchen','huhn','chicken','haehnchenbrust','haehnchenschenkel','chicken nuggets'],['pommes','pommes frites','fritten'],['nudeln','pasta','spaghetti','penne','fusilli','tagliatelle'],['kartoffeln','kartoffel'],['eier','ei'],['kaese','kaesescheiben','scheibenkaese','reibekaese'],['joghurt','jogurt'],['toast','toastbrot'],['kuechenrolle','kuechentuecher','kuechenpapier'],['waschmittel','vollwaschmittel','colorwaschmittel','fluessigwaschmittel'],['speck','speckwuerfel','bacon'],['saft','fruchtsaft'],['eis','speiseeis','eiscreme'],['brot','brote'],['zahnpasta','zahncreme']];
+const SYN=[['toilettenpapier','klopapier','wc papier','klorolle','klorollen'],['hackfleisch','hack','gehacktes'],['haehnchen','huhn','chicken','haehnchenbrust','haehnchenschenkel','chicken nuggets'],['pommes','pommes frites','fritten'],['nudeln','pasta','spaghetti','penne','fusilli','tagliatelle'],['kartoffeln','kartoffel'],['eier','ei'],['kaese','kaesescheiben','scheibenkaese','reibekaese'],['joghurt','jogurt'],['toast','toastbrot'],['kuechenrolle','kuechentuecher','kuechenpapier'],['waschmittel','vollwaschmittel','colorwaschmittel','fluessigwaschmittel'],['speck','speckwuerfel','bacon'],['saft','fruchtsaft'],['eis','speiseeis','eiscreme'],['brot','brote'],['zahnpasta','zahncreme'],['nutella','nussnougatcreme','nuss nougat creme','nougatcreme','haselnusscreme','nusscreme','schokocreme'],['marmelade','konfituere','fruchtaufstrich'],['kekse','keks','plaetzchen'],['muesli','cerealien','cornflakes'],['chips','kartoffelchips'],['gummibaerchen','fruchtgummi','haribo','gummibaeren'],['schokolade','tafelschokolade']];
 const SYNMAP=new Map();for(const g of SYN)for(const w of g)SYNMAP.set(w,g);
 function matchLevel(key,o){
  const tags=(Array.isArray(o.tags)?o.tags:[]).map(keyOf);
@@ -478,6 +485,14 @@ function ranked(key){
   const rest=pool.filter(x=>!withUp.includes(x)).sort((a,b)=>a.price-b.price);
   out=[...withUp,...rest]}
  chCache.m.set(key,out);return out}
+function similar(key){
+ const c=[];
+ if(S.sortiment)for(const p of S.sortiment.products){const L=matchLevel(key,p);if(L)c.push({p,src:'sortiment',L,price:p.price,up:unitPrice(p)})}
+ if(S.offers)for(const g of S.offers.groups){if(offerState(g)!=='active')continue;
+  for(const it of g.items){if(typeof it.price!=='number'||!isFinite(it.price))continue;const L=matchLevel(key,it);if(L)c.push({p:it,g,src:'offer',L,price:it.price,up:unitPrice(it)})}}
+ if(!c.length)return[];
+ const top=Math.max(...c.map(x=>x.L));const min=top>=2?2:top;
+ return c.filter(x=>x.L>=min).sort((a,b)=>a.price-b.price)}
 function cheapest(key){return ranked(key)[0]||null}
 function priceFor(i){
  /* Festgelegtes Produkt gewinnt. Sonst das günstigste passende (Sortiment oder laufendes Angebot). Ein Angebot kann eine andere Marke sein, darum steht es zusätzlich als Hinweis. */
@@ -642,10 +657,10 @@ function rAngebote(){
  h+=`<p class="hint" style="margin-top:14px">${up?'Stand: '+dmy(up)+', '+hm(minsOf(up))+' Uhr. ':''}Quelle: aldi-sued.de. Preise können in der Filiale abweichen, Aktionsware gibt es nur, solange der Vorrat reicht.</p>`+links;
  el.innerHTML=h}
 function offerCard(x){
- const it=x.it,u=safeUrl(it.url);const nm=esc(it.name);
+ const it=x.it;const nm=esc(it.name);const gi=S.offers.groups.indexOf(x.g),ii=x.g.items.indexOf(it);
  const meta=[it.size?esc(it.size):'',it.limited?'<span class="tag">begrenzt</span>':'',x.m.length?`<span class="tag acc">passt zu ${esc(x.m.map(k=>(S.items.items[k]||{}).name||k).slice(0,2).join(', '))}</span>`:''].filter(Boolean).join(' ');
- const oim=imgSrc(it,160);
- return`<article class="offer${x.m.length?' match':''}">${oim?`<img class="o-img" src="${esc(oim)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">`:''}<div class="o-main">${it.brand?`<div class="o-brand">${esc(it.brand)}</div>`:''}<div class="o-name">${u?`<a href="${esc(u)}" rel="noopener">${nm}</a>`:nm}</div>${meta?`<div class="o-meta">${meta}</div>`:''}</div><div class="o-side"><div class="o-price">${eur(it.price)}</div>${typeof it.old==='number'?`<div class="o-old">${eur(it.old)}</div>`:''}${it.unit?`<div class="o-unit">${esc(it.unit)}</div>`:''}<button type="button" class="btn sm" data-act="offerAdd" data-g="${S.offers.groups.indexOf(x.g)}" data-i="${x.g.items.indexOf(it)}">+ Liste</button></div></article>`}
+ const oim=imgSrc(offerImg(it),160);
+ return`<article class="offer${x.m.length?' match':''}">${oim?`<img class="o-img" src="${esc(oim)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-act="offerView" data-g="${gi}" data-i="${ii}">`:`<span class="o-img ph" data-act="offerView" data-g="${gi}" data-i="${ii}">${PH}</span>`}<div class="o-main">${it.brand?`<div class="o-brand">${esc(it.brand)}</div>`:''}<div class="o-name"><button type="button" class="o-link" data-act="offerView" data-g="${gi}" data-i="${ii}">${nm}</button></div>${meta?`<div class="o-meta">${meta}</div>`:''}</div><div class="o-side"><div class="o-price">${eur(it.price)}</div>${typeof it.old==='number'?`<div class="o-old">${eur(it.old)}</div>`:''}${it.unit?`<div class="o-unit">${esc(it.unit)}</div>`:''}<button type="button" class="btn sm" data-act="offerAdd" data-g="${gi}" data-i="${ii}">+ Liste</button></div></article>`}
 
 /* ---------- Bahn: Fahrplan, Live-Board, Google-Auslastung ---------- */
 const LIVE_FRAME=true;
@@ -785,26 +800,43 @@ function factsHtml(key){
  if(s&&s.med)f.push(`<p>Dein Rhythmus aus dem Verlauf: etwa ${every(s.med)}</p>`);
  if(o)f.push(`<p>Im Angebot: <strong>${esc([o.it.brand,o.it.name].filter(Boolean).join(' '))}</strong>${esc(sizeSfx(o.it))}, ${eur(o.it.price)}${o.upcoming?' ab '+esc(isoLabel(o.g.from)):''}</p>`);
  const pp=pinned(key);
- if(pp){const u=safeUrl(pp.url);f.push(`<p>Dein Produkt: ${u?`<a href="${esc(u)}" rel="noopener">${esc([pp.brand,pp.name].filter(Boolean).join(' '))}</a>`:esc([pp.brand,pp.name].filter(Boolean).join(' '))}${esc(sizeSfx(pp))}: <strong>${eur(pp.price)}</strong></p>`)}
+ if(pp){f.push(`<p>Dein Produkt: ${esc([pp.brand,pp.name].filter(Boolean).join(' '))}${esc(sizeSfx(pp))}: <strong>${eur(pp.price)}</strong></p>`)}
  const nm=(S.items.items[key]||{}).name||key;
  f.push(`<p><a href="https://www.google.com/search?q=${encodeURIComponent('site:aldi-sued.de/produkt '+nm)}" rel="noopener">Preis bei aldi-sued.de suchen</a></p>`);
  return f.join('')}
-function altRow(x,key,cur){
+function altRow(x,key,cur,curP){
  const p=x.p;const im=imgSrc(p,160);const up=p.unit?esc(p.unit):'';
  const body=`<span class="ai">${im?`<img src="${esc(im)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:PH}</span><span class="at"><b>${esc(prodName(p))}</b>${x.src==='offer'?' <span class="tag acc">Angebot</span>':''}<small>${eur(p.price)}${up?', '+up:''}</small></span>`;
+ if(x.p===curP)return`<div class="alt cur">${body}<span class="tag acc">Ausgewählt</span></div>`;
  return x.src==='sortiment'&&p.id!==cur?`<button type="button" class="alt" data-act="pinProd" data-key="${esc(key)}" data-pid="${esc(p.id)}">${body}<span class="tag">Wählen</span></button>`:`<div class="alt">${body}</div>`}
 function openProduct(key){
  const it=S.items.items[key];const pf=priceFor({key});if(!pf||!pf.p)return;
- const p=pf.p,nm=it?it.name:key,big=imgSrc(p,600),u=safeUrl(p.url);
+ const p=pf.p,nm=it?it.name:key,big=imgSrc(p,600);
  const why=pf.pick==='pin'?'Das Produkt, das du für „'+nm+'“ festgelegt hast.':pf.pick==='cheap'?(pf.ch&&pf.ch.src==='offer'?'Das günstigste Angebot zu „'+nm+'“.':'Das günstigste Produkt zu „'+nm+'“'+(pf.ch&&ranked(key).length>1?' (von '+ranked(key).length+' Treffern).':'.')):'Passendes Angebot, das noch nicht gilt.';
- const cur=it&&it.pid||'';const alts=ranked(key).filter(x=>x.p!==p).slice(0,5);
+ const cur=it&&it.pid||'';const alts=similar(key).slice(0,60);
  openSheet(`<h2>${esc(nm)}</h2>
  ${big?`<img class="pbig" src="${esc(big)}" alt="${esc(prodName(p))}" referrerpolicy="no-referrer">`:`<div class="pbig none">${PH}</div>`}
  <p class="pname"><strong>${esc(prodName(p))}</strong></p>
  <p class="pprice"><span>${eur(p.price)}</span>${typeof p.old==='number'?` <s>${eur(p.old)}</s>`:''}${p.unit?` <small>${esc(p.unit)}</small>`:''}</p>
  <p class="hint">${esc(why)}</p>
- ${alts.length?`<h3 class="cat" style="margin:16px 2px 4px">Weitere Treffer<span>${alts.length}</span></h3><div class="alts">${alts.map(x=>altRow(x,key,cur)).join('')}</div>`:''}
- <div class="sheet-actions">${u?`<a class="btn" href="${esc(u)}" rel="noopener">${ICO.ext}Bei Aldi ansehen</a>`:''}${cur?`<button type="button" class="btn" data-act="pinProd" data-key="${esc(key)}" data-pid="">Wieder automatisch</button>`:''}<button type="button" class="btn primary" data-act="close">Schließen</button></div>`,{type:'prod',key})}
+ ${alts.length>1?`<h3 class="cat" style="margin:16px 2px 4px">Alle passenden Produkte, günstigste zuerst<span>${alts.length}</span></h3><div class="alts">${alts.map(x=>altRow(x,key,cur,p)).join('')}</div>`:''}
+ <div class="sheet-actions">${cur?`<button type="button" class="btn" data-act="pinProd" data-key="${esc(key)}" data-pid="">Wieder automatisch</button>`:''}<button type="button" class="btn primary" data-act="close">Schließen</button></div>`,{type:'prod',key})}
+function offerImg(it){
+ if(it&&it.img)return it;
+ if(!S.sortiment||!it)return it;
+ const m=/-0*(\d{3,})$/.exec(it.url||'');
+ const hit=m&&S.sortiment.products.find(p=>p.id===m[1]&&p.img);
+ return hit?{img:hit.img}:it}
+function openOffer(gi,ii){
+ const g=S.offers&&S.offers.groups[gi];const it=g&&g.items[ii];if(!it)return;
+ const big=imgSrc(offerImg(it),600);const nm=[it.brand,it.name].filter(Boolean).join(' ')+sizeSfx(it);
+ const st=offerState(g);
+ openSheet(`<h2>${esc(it.generic&&String(it.generic).trim()||it.name)}</h2>
+ ${big?`<img class="pbig" src="${esc(big)}" alt="${esc(nm)}" referrerpolicy="no-referrer">`:`<div class="pbig none">${PH}</div>`}
+ <p class="pname"><strong>${esc(nm)}</strong></p>
+ <p class="pprice"><span>${eur(it.price)}</span>${typeof it.old==='number'?` <s>${eur(it.old)}</s>`:''}${it.unit?` <small>${esc(it.unit)}</small>`:''}</p>
+ <p class="hint">${st==='upcoming'&&g.from?'Gilt ab '+esc(isoLabel(g.from))+'. ':''}${it.limited?'Nur solange der Vorrat reicht. ':''}${esc(g.label||'')}</p>
+ <div class="sheet-actions"><button type="button" class="btn" data-act="offerAdd" data-g="${gi}" data-i="${ii}">+ Liste</button><button type="button" class="btn primary" data-act="close">Schließen</button></div>`,{type:'offer',g:gi,i:ii})}
 function openEdit(id,key){
  const li=id?S.list.items.find(i=>i.id===id):null;if(id&&!li)return;
  key=li?li.key:key;const it=S.items.items[key];if(!li&&!it)return;
@@ -917,6 +949,7 @@ document.addEventListener('click',e=>{
  else if(a==='snooze'){const k=t.dataset.key;const it=S.items.items[k];const s=stats(k);if(!it||!s)return;const days=Math.max(3,Math.round((s.interval||7)*0.35));const prev=it.snooze;it.snooze=now()+days*DAY;save('items');render();toast(`Okay, ich frage in ${days} Tagen wieder.`,()=>{it.snooze=prev;save('items');render()})}
  else if(a==='boughtToday'){const k=t.dataset.key;const it=S.items.items[k];if(!it)return;recordBuy(k,it.name,it.cat,now());S.trips.trips=[...S.trips.trips,{t:now(),busy:null,items:[{n:it.name,q:1}]}].slice(-200);save('items');save('trips');closeSheet();render();toast(it.name+' als gekauft gespeichert.')}
  else if(a==='forget'){const k=t.dataset.key;if(t.dataset.sure!=='1'){t.dataset.sure='1';t.textContent='Wirklich vergessen? Nochmal tippen';return}const it=S.items.items[k];delete S.items.items[k];save('items');closeSheet();render();toast((it?it.name:'Artikel')+' vergessen.',()=>{S.items.items[k]=it;save('items');render()})}
+ else if(a==='offerView')openOffer(+t.dataset.g,+t.dataset.i);
  else if(a==='offFilter'){offFilter=t.dataset.f;rAngebote()}
  else if(a==='offerAdd'){const g=S.offers&&S.offers.groups[+t.dataset.g];const it=g&&g.items[+t.dataset.i];if(!it)return;const nm=(it.generic&&String(it.generic).trim())||it.name;const st=offerState(g);
   addItem(parseEntry(nm).name,1,`Angebot: ${[it.brand,it.name].filter(Boolean).join(' ')}, ${eur(it.price)}${st==='upcoming'&&g.from?' ab '+isoLabel(g.from):''}`,false)}
